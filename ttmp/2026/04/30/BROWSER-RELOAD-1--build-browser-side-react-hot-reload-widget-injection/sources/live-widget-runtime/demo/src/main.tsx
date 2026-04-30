@@ -66,6 +66,23 @@ function Sparkline({ values }: { values: number[] }) {
 const LIVE_WIDGET_UI = { Card, Button, Stack, Badge, MetricGrid, Sparkline };
 
 const SAMPLE_WIDGETS = {
+  composed: {
+    label: "Composed widget import",
+    props: {},
+    source: `import CounterWidget from "@live/widgets/widget-001";
+import { Card, Stack, Badge } from "@live/base";
+
+export default function ComposedWidget() {
+  return (
+    <Card title="Composed from another widget">
+      <Stack gap={10}>
+        <Badge>@live/widgets/widget-001</Badge>
+        <CounterWidget greeting="inside composed widget" />
+      </Stack>
+    </Card>
+  );
+}`,
+  },
   importedBase: {
     label: "Imported base widgets",
     props: { region: "EU" },

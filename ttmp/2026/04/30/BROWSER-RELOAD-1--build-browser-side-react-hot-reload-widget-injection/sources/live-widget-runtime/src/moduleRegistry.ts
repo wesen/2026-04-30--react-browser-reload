@@ -41,6 +41,8 @@ const CHART_WIDGET_EXPORTS = [
 
 export class RuntimeModuleRegistry {
   private entries = new Map<string, RuntimeModuleEntry>();
+  private importsByWidget = new Map<string, Set<string>>();
+  private importersByWidget = new Map<string, Set<string>>();
 
   register(entry: RuntimeModuleEntry): void {
     const previous = this.entries.get(entry.specifier);
@@ -56,6 +58,78 @@ export class RuntimeModuleRegistry {
 
   get(specifier: string): RuntimeModuleEntry | undefined {
     return this.entries.get(specifier);
+  }
+
+  unregister(specifier: string, options: { revoke?: boolean } = {}): void {
+    const entry = this.entries.get(specifier);
+    if (entry && options.revoke && entry.revokeOnCleanup) {
+      URL.revokeObjectURL(entry.url);
+    }
+    this.entries.delete(specifier);
+  }
+
+  registerCompiledWidget(entry: Omit<RuntimeModuleEntry, "kind" | "specifier"> & { ownerMessageId: string }): void {
+    this.register({
+      ...entry,
+      specifier: widgetModuleSpecifier(entry.ownerMessageId),
+      kind: "compiled-widget",
+    });
+  }
+
+  setWidgetDependencies(widgetId: string, dependencies: RuntimeModuleEntry[]): void {
+    const previous = this.importsByWidget.get(widgetId) ?? new Set<string>();
+    for (const dependencyId of previous) {
+      const importers = this.importersByWidget.get(dependencyId);
+      importers?.delete(widgetId);
+      if (importers?.size === 0) {
+        this.importersByWidget.delete(dependencyId);
+      }
+    }
+
+    const next = new Set(
+      dependencies
+        .filter((dependency) => dependency.kind === "compiled-widget" && dependency.ownerMessageId)
+        .map((dependency) => dependency.ownerMessageId as string),
+    );
+
+    this.importsByWidget.set(widgetId, next);
+    for (const dependencyId of next) {
+      const importers = this.importersByWidget.get(dependencyId) ?? new Set<string>();
+      importers.add(widgetId);
+      this.importersByWidget.set(dependencyId, importers);
+    }
+  }
+
+  getWidgetDependencies(widgetId: string): string[] {
+    return [...(this.importsByWidget.get(widgetId) ?? [])];
+  }
+
+  getWidgetImporters(widgetId: string): string[] {
+    return [...(this.importersByWidget.get(widgetId) ?? [])];
+  }
+
+  wouldCreateCycle(fromWidgetId: string, toWidgetId: string): boolean {
+    const seen = new Set<string>();
+    const stack = [toWidgetId];
+
+    while (stack.length > 0) {
+      const current = stack.pop();
+      if (!current) {
+        continue;
+      }
+      if (current === fromWidgetId) {
+        return true;
+      }
+      if (seen.has(current)) {
+        continue;
+      }
+      seen.add(current);
+      for (const next of this.importsByWidget.get(current) ?? []) {
+        stack.push(next);
+      }
+    }
+
+    return false;
   }
 
   resolve(specifier: string, context: ImportResolutionContext): ModuleResolution {
@@ -74,11 +148,27 @@ export class RuntimeModuleRegistry {
       };
     }
 
-    if (entry.kind === "compiled-widget" && !context.allowWidgetImports) {
-      return {
-        allowed: false,
-        reason: `Widget-to-widget imports are disabled for this compile: ${specifier}`,
-      };
+    if (entry.kind === "compiled-widget") {
+      if (!context.allowWidgetImports) {
+        return {
+          allowed: false,
+          reason: `Widget-to-widget imports are disabled for this compile: ${specifier}`,
+        };
+      }
+
+      if (entry.ownerMessageId === context.messageId) {
+        return {
+          allowed: false,
+          reason: `Widget cannot import itself: ${specifier}`,
+        };
+      }
+
+      if (entry.ownerMessageId && this.wouldCreateCycle(context.messageId, entry.ownerMessageId)) {
+        return {
+          allowed: false,
+          reason: `Import cycle rejected: ${context.messageId} -> ${entry.ownerMessageId}`,
+        };
+      }
     }
 
     return { allowed: true, entry, url: entry.url };
@@ -92,6 +182,10 @@ export class RuntimeModuleRegistry {
     }
     this.entries.clear();
   }
+}
+
+export function widgetModuleSpecifier(messageId: string): string {
+  return `@live/widgets/${messageId}`;
 }
 
 export const defaultRuntimeModuleRegistry = new RuntimeModuleRegistry();

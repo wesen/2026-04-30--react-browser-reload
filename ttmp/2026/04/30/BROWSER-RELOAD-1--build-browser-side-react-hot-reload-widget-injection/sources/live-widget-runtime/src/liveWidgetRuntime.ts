@@ -124,6 +124,16 @@ export async function compileLiveWidget(
     };
 
     compiledById.set(message.id, entry);
+    registry.registerCompiledWidget({
+      url: moduleUrl,
+      trustLevel: hostPolicy.trustLevel,
+      ownerMessageId: message.id,
+      sourceHash,
+      createdAt: entry.compiledAt,
+      refCount: 1,
+      revokeOnCleanup: false,
+    });
+    registry.setWidgetDependencies(message.id, importResult.dependencies);
 
     return {
       id: message.id,
@@ -158,5 +168,7 @@ export async function cleanupWidgetRuntime(messageId: string): Promise<void> {
   if (previous) {
     URL.revokeObjectURL(previous.moduleUrl);
     compiledById.delete(messageId);
+    defaultRuntimeModuleRegistry.unregister(`@live/widgets/${messageId}`);
+    defaultRuntimeModuleRegistry.setWidgetDependencies(messageId, []);
   }
 }

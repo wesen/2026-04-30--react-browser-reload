@@ -995,3 +995,72 @@ I implemented the parser-backed import rewrite path using `es-module-lexer` and 
   - `pnpm build`
   - `pnpm test`
   - `cd server && go test ./...`
+
+## Step 13: Implement MVP widget-to-widget imports
+
+I implemented the first working slice of importing previously compiled widgets through virtual specifiers like `@live/widgets/widget-001`.
+
+### Prompt Context
+
+**User prompt (verbatim):**
+
+- "yes"
+
+### What I did
+- Extended `RuntimeModuleRegistry` so successful compiled widgets are registered as `@live/widgets/<message-id>`.
+- Added registry dependency graph state:
+  - `importsByWidget`
+  - `importersByWidget`
+- Added registry checks for:
+  - widget imports disabled,
+  - self imports,
+  - import cycles.
+- Updated `liveWidgetRuntime.ts` to register compiled widgets after successful blob import and default-export validation.
+- Updated `WidgetMessage.tsx` to enable widget imports in the demo compile path.
+- Added a composed sample widget that imports `@live/widgets/widget-001`.
+- Added `moduleRegistry.test.ts` with coverage for compiled widget resolution and safety checks.
+- Updated the Obsidian project report with a detailed widget-to-widget imports section.
+
+### Why
+- This completes the first practical version of the user's request: not only importing host base modules, but also importing a previously injected/compiled widget.
+
+### What worked
+- `pnpm build` passed.
+- `pnpm test` passed with 2 files and 11 tests.
+- `cd server && go test ./...` passed.
+
+### What didn't work
+- This MVP does not yet implement dirty marking or automatic importer recompilation when an imported widget changes. The graph now exists, so that can be added next.
+
+### What I learned
+- Registering compiled widgets is straightforward because each compiled widget is already a valid browser ESM blob module. The hard part is lifecycle and graph correctness, not import mechanics.
+
+### What warrants a second pair of eyes
+- Review blob URL cleanup when imported widgets are deleted or recompiled. The MVP avoids premature registry revocation but still needs proper retained dependency lifetimes before production.
+
+### What should be done in the future
+- Add dirty marking for importers when a dependency recompiles.
+- Add UI indicators showing which widgets import which other widgets.
+- Add browser-level tests for composing `@live/widgets/widget-001` in the demo.
+
+### Code review instructions
+- Review `src/moduleRegistry.ts` graph methods and `wouldCreateCycle`.
+- Review `src/liveWidgetRuntime.ts` registration timing: only register a compiled widget after successful dynamic import and default export validation.
+- Run `pnpm build && pnpm test`, then `cd server && go test ./...`.
+
+### Technical details
+- Updated:
+  - `src/moduleRegistry.ts`
+  - `src/liveWidgetRuntime.ts`
+  - `src/WidgetMessage.tsx`
+  - `demo/src/main.tsx`
+  - `tasks.md`
+  - `changelog.md`
+  - Obsidian project report
+- Added:
+  - `src/moduleRegistry.test.ts`
+- Validation:
+  - `pnpm install`
+  - `pnpm build`
+  - `pnpm test`
+  - `cd server && go test ./...`

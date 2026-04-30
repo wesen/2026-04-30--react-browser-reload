@@ -2,6 +2,17 @@
 
 ## 2026-04-30
 
+Implemented MVP widget-to-widget imports by registering compiled widgets as `@live/widgets/<message-id>`, enabling trusted widgets to import previous compiled widget modules, and adding dependency graph/self-import/cycle-detection tests.
+
+### Related Files
+
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/src/moduleRegistry.ts — Adds compiled widget registration, dependency graph, self-import rejection, and cycle detection.
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/src/liveWidgetRuntime.ts — Registers successful compiled widgets as importable runtime modules.
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/src/WidgetMessage.tsx — Enables widget imports during demo compile path.
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/src/moduleRegistry.test.ts — Covers compiled widget resolution, disabled imports, self imports, and cycles.
+
+## 2026-04-30
+
 Replaced MVP regex import rewriting with parser-backed `es-module-lexer` import analysis, made import rewriting async, and added Vitest coverage for named, multiline, namespace, side-effect, re-export, comment, unknown, and dynamic-import cases.
 
 ### Related Files

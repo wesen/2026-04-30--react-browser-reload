@@ -47,6 +47,7 @@ export function WidgetMessage({ message, host }: WidgetMessageProps) {
       {
         host,
         sourceMap: true,
+        allowWidgetImports: true,
       },
     )
       .then((compiled) => {
