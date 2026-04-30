@@ -653,3 +653,88 @@ Built a lightweight Go server under `sources/live-widget-runtime/server` to make
   - `sources/live-widget-runtime/server/{go.mod,main.go,storage.go,types.go}`
   - `sources/live-widget-runtime/server/web/index.html`
 - Validation: `gofmt` and `go test`.
+
+## Step 8: Wire an end-to-end React demo into the Go server
+
+I made the harness fully runnable so a developer can build once, start the Go server, open the browser, and see live widgets compile/render/hot-reload from server-backed message source.
+
+### Prompt Context
+
+**User prompt (verbatim):**
+
+- "Ok, make this stuff work end to end, so I can easily run it and get the full app and make sure everything works."
+
+### What I did
+- Added a Vite-powered demo app under `sources/live-widget-runtime/demo`.
+- Replaced the server landing page with a React shell that loads `/app/demo-app.js`.
+- Added package scripts:
+  - `pnpm build` = type-check runtime, bundle demo, copy `esbuild.wasm`.
+  - `pnpm server` = run Go server on `:8484`.
+  - `pnpm start` = build and then run server.
+- Added `copy-esbuild-wasm.mjs` to copy `node_modules/esbuild-wasm/esbuild.wasm` into `server/web/esbuild.wasm`.
+- Added explicit `GET /esbuild.wasm` server route with fallbacks to static file, parent `node_modules`, or `WIDGET_ESBUILD_WASM`.
+- Fixed trusted-mode CSP detection: no CSP meta tag now means no CSP restriction, rather than falsely blocking runtime compilation.
+- Added browser UI controls to:
+  - refresh messages,
+  - create a sample widget,
+  - patch valid source,
+  - patch runtime-throwing source,
+  - patch a bad-import source,
+  - edit and save arbitrary selected widget source.
+
+### Why
+- The previous Go page only showed raw API JSON and did not render `WidgetMessage`.
+- End-to-end verification needs: Go API -> browser fetch/SSE -> runtime `WidgetMessage` -> esbuild-wasm -> Blob import -> React render.
+
+### What worked
+- `pnpm build` succeeded and emitted the browser bundle into `server/web/app`.
+- `go test ./...` passed in the Go server module.
+- `GET /esbuild.wasm` returns `Content-Type: application/wasm` and the copied wasm file.
+- Playwright loaded `http://127.0.0.1:8484/` with no current console warnings/errors after rebuilding.
+- The seeded widget rendered in the timeline preview.
+- Clicking “Patch valid source” hot-reloaded the widget and displayed “Live widget compiled in your browser”.
+- Clicking “Patch bad import” displayed the expected strict-mode error.
+
+### What didn't work
+- First browser load showed `ReferenceError: process is not defined` from the production bundle. Fixed by adding `define: { "process.env.NODE_ENV": "production" }` in Vite config.
+- A stale console entry remains in the Playwright “all messages” history from before the fix, but the current rebuilt page loads cleanly.
+
+### What I learned
+- The Go server should explicitly serve `/esbuild.wasm`; relying on SPA fallback makes missing wasm failures confusing.
+- Trusted runtime policy should not fail when there is no CSP policy present; only an explicit restrictive CSP should block the path.
+
+### What was tricky to build
+- Keeping generated assets out of git while still making `pnpm build && pnpm server` deterministic.
+- Bundling the demo against the local runtime code while preserving blob dynamic import behavior.
+
+### What warrants a second pair of eyes
+- Production CSP policy and iframe sandbox design still require security review before untrusted widget launch.
+
+### What should be done in the future
+- Add Playwright tests that assert seeded widget render, valid hot reload, and bad import error state.
+- Add a Makefile wrapper if this moves out of ticket workspace into a product repo.
+
+### Code review instructions
+- Run `pnpm install`, `pnpm build`, and `pnpm server` under `sources/live-widget-runtime`.
+- Open `http://127.0.0.1:8484/` and verify the timeline preview renders widget cards.
+- Use the patch buttons to verify success/error reload paths.
+
+### Technical details
+- Added:
+  - `demo/src/main.tsx`
+  - `demo/src/style.css`
+  - `demo/vite.config.mjs`
+  - `demo/copy-esbuild-wasm.mjs`
+  - `.gitignore`
+- Updated:
+  - `package.json`
+  - `server/main.go`
+  - `server/web/index.html`
+  - `src/security.ts`
+- Validation commands:
+  - `pnpm install`
+  - `pnpm build`
+  - `cd server && go test ./...`
+  - `go run . -addr :8484`
+  - `curl -I http://127.0.0.1:8484/esbuild.wasm`
+  - Playwright browser check for rendered widget and bad import behavior.

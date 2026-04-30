@@ -1,4 +1,5 @@
 export type CspConfig = {
+  hasPolicy: boolean;
   hasWasmUnsafeEval: boolean;
   hasUnsafeEval: boolean;
   hasUnsafeInline: boolean;
@@ -9,6 +10,7 @@ export function readCspFromDom(): CspConfig {
   const policy = meta?.getAttribute?.("content") ?? "";
 
   return {
+    hasPolicy: policy.trim().length > 0,
     hasUnsafeEval: /\bunsafe-eval\b/.test(policy),
     hasWasmUnsafeEval: /\bwasm-unsafe-eval\b/.test(policy),
     hasUnsafeInline: /\bunsafe-inline\b/.test(policy),
@@ -18,9 +20,9 @@ export function readCspFromDom(): CspConfig {
 export function isTrustedModeCompatibleWithTrustedWidget(): boolean {
   const csp = readCspFromDom();
 
-  // We run user-supplied JS at runtime, so unsafe-eval is usually a hard requirement if
-  // browsers enforce policy strictly for WebAssembly transform pipelines.
-  if (!csp.hasUnsafeEval && !csp.hasWasmUnsafeEval) {
+  // No declared CSP means the browser is not blocking the wasm transform path.
+  // If a CSP is present, explicitly require one eval capability for esbuild-wasm.
+  if (csp.hasPolicy && !csp.hasUnsafeEval && !csp.hasWasmUnsafeEval) {
     // Fails hard in strict CSP mode; caller can still fallback to iframe/allowlisted mode.
     return false;
   }

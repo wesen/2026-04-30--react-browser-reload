@@ -67,6 +67,7 @@ func main() {
 		_, _ = fmt.Fprintln(out, "Environment variable fallbacks:")
 		_, _ = fmt.Fprintln(out, "  WIDGET_SERVER_ADDR (default: :8484)")
 		_, _ = fmt.Fprintln(out, "  WIDGET_SERVER_STATIC_DIR (default: ./web)")
+		_, _ = fmt.Fprintln(out, "  WIDGET_ESBUILD_WASM (optional explicit path to esbuild.wasm)")
 	}
 
 	addr := flag.String("addr", addrEnv, "listen address for server, e.g. :8484")
@@ -90,6 +91,7 @@ func main() {
 	mux.HandleFunc("DELETE /api/messages/{id}", s.handleMessageDelete)
 	mux.HandleFunc("PATCH /api/messages/{id}/source", s.handleMessageSourcePatch)
 	mux.HandleFunc("GET /api/stream", s.handleStream)
+	mux.HandleFunc("GET /esbuild.wasm", s.handleEsbuildWasm)
 
 	mux.Handle("GET /", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		spaFileServer(s.staticRoot).ServeHTTP(w, r)
@@ -288,6 +290,28 @@ func (s *server) handleStream(w http.ResponseWriter, r *http.Request) {
 			f.Flush()
 		}
 	}
+}
+
+func (s *server) handleEsbuildWasm(w http.ResponseWriter, r *http.Request) {
+	candidates := []string{
+		os.Getenv("WIDGET_ESBUILD_WASM"),
+		filepath.Join(s.staticRoot, "esbuild.wasm"),
+		filepath.Join("..", "node_modules", "esbuild-wasm", "esbuild.wasm"),
+		filepath.Join("node_modules", "esbuild-wasm", "esbuild.wasm"),
+	}
+
+	for _, candidate := range candidates {
+		if candidate == "" {
+			continue
+		}
+		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
+			w.Header().Set("Content-Type", "application/wasm")
+			http.ServeFile(w, r, candidate)
+			return
+		}
+	}
+
+	writeError(w, http.StatusNotFound, "esbuild.wasm not found; run `pnpm build` from sources/live-widget-runtime or set WIDGET_ESBUILD_WASM")
 }
 
 func writeSSE(w http.ResponseWriter, event string, data string) {

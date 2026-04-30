@@ -29,6 +29,8 @@ RelatedFiles:
       Note: Go harness server entrypoint and API routes for manual verification.
     - Path: ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/server/web/index.html
       Note: Browser page served by the harness for quick API checks.
+    - Path: ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/demo/src/main.tsx
+      Note: End-to-end React demo app that renders live widgets from the Go API.
 ExternalSources: []
 Summary: Design docs + implementation guide for browser-side React widget hot reload runtime.
 LastUpdated: 2026-04-30T16:02:24.821823394-04:00
@@ -51,8 +53,8 @@ WhenToUse: ""
 
 Build a browser-side TSX runtime for chat widget injection with compile→blob→dynamic import flow, plus hot-reload replacement behavior and security-aware execution model.
 
-- ✅ **Scope:** implemented a complete runtime scaffold (types, compiler bridge, renderer, policy, security checks, and QA notes), plus a Go harness server for local message-stream verification.
-- ⚠️ **State:** documentation and package scaffold are complete; full in-repo runtime integration + production iframe transport remain for host app follow-up, while the harness server supports local testing today.
+- ✅ **Scope:** implemented a complete runtime scaffold (types, compiler bridge, renderer, policy, security checks, and QA notes), plus a Go harness server and bundled React demo for local end-to-end widget verification.
+- ⚠️ **State:** the harness now runs end-to-end locally; production iframe transport and integration into the eventual host app remain follow-up work.
 
 ## Key Links
 

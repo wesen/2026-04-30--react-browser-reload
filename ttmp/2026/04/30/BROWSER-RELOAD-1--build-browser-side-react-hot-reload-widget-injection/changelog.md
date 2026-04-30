@@ -61,6 +61,16 @@ Uploaded updated implementation+QA documentation pack to reMarkable as v2 artifa
 
 ## 2026-04-30
 
+Added an end-to-end runnable React demo harness: `pnpm build` now type-checks runtime code, bundles a browser app into `server/web/app`, copies `esbuild.wasm`, and the Go server serves the full widget preview UI at `/`.
+
+### Related Files
+
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/demo/src/main.tsx — Browser app that fetches `/api/messages`, subscribes to `/api/stream`, renders `WidgetMessage`, and exposes source patch buttons.
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/package.json — Build/start scripts for runtime, demo bundle, wasm copy, and Go server startup.
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/server/web/index.html — Shell page that loads the built demo app.
+
+## 2026-04-30
+
 Built a Go harness server under `sources/live-widget-runtime/server` with API endpoints for widget messages, SSE updates, seeded test payloads, and a small static demo page.
 
 ### Related Files

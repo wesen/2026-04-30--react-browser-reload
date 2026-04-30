@@ -21,6 +21,7 @@
 - [x] Add initial implementation notes and source code package for `BROWSER-RELOAD-1`
 - [x] Add `WidgetRuntime` test harness sketch and security/iframe scaffolding
 - [x] Build a Go-based harness server (`/api/messages`, `/api/stream`) for local runtime integration and manual verification
+- [x] Add end-to-end React demo harness served by the Go server, including wasm copy/build scripts and manual hot-reload controls
 - [x] Finalize and upload implementation documentation bundle to reMarkable
 
 ## Notes
