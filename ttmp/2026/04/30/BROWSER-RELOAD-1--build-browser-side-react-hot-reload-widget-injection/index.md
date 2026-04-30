@@ -47,8 +47,8 @@ WhenToUse: ""
 
 Build a browser-side TSX runtime for chat widget injection with compile→blob→dynamic import flow, plus hot-reload replacement behavior and security-aware execution model.
 
-- ✅ **Scope:** create production-safe architecture and implementation plan (no code execution yet)
-- ✅ **State:** docs planned, scoped, and uploaded to reMarkable for team review
+- ✅ **Scope:** implemented a complete runtime scaffold (types, compiler bridge, renderer, policy, security checks, and QA notes).
+- ⚠️ **State:** documentation and package scaffold are complete; full in-repo runtime integration + production iframe transport remain for host app follow-up.
 
 ## Key Links
 

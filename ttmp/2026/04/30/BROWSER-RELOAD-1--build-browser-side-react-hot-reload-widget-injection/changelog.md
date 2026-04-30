@@ -58,3 +58,12 @@ Uploaded updated implementation+QA documentation pack to reMarkable as v2 artifa
 
 - ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/reference/03-live-widget-runtime-notes.md — Contains implementation status after runtime package scaffold and upload.
 
+
+## 2026-04-30
+
+Updated ticket index status text to reflect implemented runtime scaffold and explicit follow-up integration work remaining.
+
+### Related Files
+
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/index.md — Current implementation state is now reflected in ticket overview and remaining follow-up tasks.
+

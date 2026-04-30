@@ -548,3 +548,43 @@ With core tasks implemented, I marked unresolved integration tasks clearly, upda
 - Remote folder:
   - `/ai/2026/04/30/BROWSER-RELOAD-1`
 - Changelog entry added for v2 upload.
+
+## Step 6: Refresh ticket index status + final changelog entry
+
+I updated the ticket index summary to reflect that the implementation scaffold is complete and to capture the three remaining app-integration tasks, then added a changelog entry noting this state shift.
+
+### Prompt Context
+
+**User prompt (verbatim): (same as Step 4)**
+
+- Task request: "now add tasks and implement it task by task, committing at appropriate intervals, continuing your diary"
+
+### What I did
+- Updated `index.md` status bullets to reflect scaffold completion and remaining integration work.
+- Added changelog note linking the index status update to that same context.
+
+### Why
+- Keeping `index.md` as a live source-of-truth helps future reviewers understand where implementation is vs. where integration is pending.
+
+### What worked
+- Index and changelog now consistently communicate current completion state.
+
+### What didn't work
+- None significant; this step was documentation maintenance.
+
+### What I learned
+- For active tickets, index state text quickly becomes the first artifact others read; it should be updated at major phase boundaries.
+
+### What warrants a second pair of eyes
+- Validate the remaining app-integration tasks against your release plan before closing the ticket.
+
+### What should be done in the future
+- Integrate runtime package in consuming app and promote placeholders (`UntrustedWidgetFrame`) to full iframe mini-app.
+
+### Code review instructions
+- Verify `index.md`, `tasks.md`, and `changelog.md` are mutually consistent.
+
+### Technical details
+- Files touched:
+  - `index.md`
+  - `changelog.md`
