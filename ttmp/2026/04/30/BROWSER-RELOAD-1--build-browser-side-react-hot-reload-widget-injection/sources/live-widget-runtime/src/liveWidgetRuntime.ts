@@ -28,7 +28,6 @@ export async function initLiveWidgetRuntime(hostContext: WidgetHostContext): Pro
     await esbuild.initialize({
       wasmURL: "/esbuild.wasm",
       // Keep init simple and defer diagnostics to compile step.
-      logLevel: "error",
     });
 
     installHostGlobals(hostContext);

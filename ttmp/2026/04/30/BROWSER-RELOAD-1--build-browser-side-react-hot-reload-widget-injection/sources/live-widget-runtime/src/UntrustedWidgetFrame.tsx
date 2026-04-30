@@ -2,7 +2,7 @@ import React from "react";
 import type { ChatMessage } from "./types";
 
 interface UntrustedWidgetFrameProps {
-  message: ChatMessage & { type: "widget"; source: string };
+  message: ChatMessage & { type: "widget"; source?: string };
   onError?: (msg: string) => void;
   style?: React.CSSProperties;
 }
@@ -49,7 +49,7 @@ export function UntrustedWidgetFrame({ message, onError, style }: UntrustedWidge
     frame.contentWindow?.postMessage(
       {
         type: "widget-source",
-        source: message.source,
+        source: message.source ?? "",
       },
       "*",
     );
