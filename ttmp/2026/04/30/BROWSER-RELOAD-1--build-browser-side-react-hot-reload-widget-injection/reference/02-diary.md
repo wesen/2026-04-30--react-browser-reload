@@ -855,3 +855,72 @@ I added a new long-form design document explaining how widget source can safely 
   - `index.md` related files via `docmgr doc relate`
   - `tasks.md`
   - `changelog.md`
+
+## Step 11: Implement MVP `@live/base` imports
+
+After writing the import registry design, I implemented the first concrete slice: hot-reloaded widget source can now import host-provided base components from `@live/base`.
+
+### Prompt Context
+
+**User prompt (verbatim):**
+
+- "continue"
+
+### What I did
+- Added `src/moduleRegistry.ts` with `RuntimeModuleRegistry`, `RuntimeModuleEntry`, and `installBaseWidgetModules`.
+- Registered `@live/base` as a facade blob module that re-exports components from `window.__LIVE_WIDGET_HOST__.UI`.
+- Reworked `src/importPolicy.ts` so static import specifiers can resolve through the registry and be rewritten to browser-importable blob URLs.
+- Updated `src/liveWidgetRuntime.ts` to install base widget modules during compile, pass registry context into import rewriting, and record dependencies on compiled entries.
+- Fixed concurrent `esbuild.initialize` failures by adding a shared `initializePromise` guard.
+- Updated the demo app to provide host UI components (`Card`, `Button`, `Stack`, `Badge`, `MetricGrid`, `Sparkline`) and added an imported-base sample widget.
+- Added a server-seeded `widget-005` that imports from `@live/base`.
+
+### Why
+- This validates the design's safest first phase: base-widget imports without enabling widget-to-widget imports or arbitrary package imports.
+
+### What worked
+- `pnpm build` passed.
+- `go test ./...` passed in the server module.
+- Browser smoke test showed six messages, including `widget-005`, and the imported-base widget rendered without console warnings.
+- Existing sample widgets still render.
+
+### What didn't work
+- With several widgets compiling at once, the browser initially showed `Cannot call "initialize" more than once`; the fix was to memoize the in-flight esbuild initialization promise rather than checking only a boolean after initialization completes.
+- Playwright `wait_for` matched the hidden select option before the visible widget heading, but the accessibility snapshot confirmed the visible imported-base widget rendered.
+
+### What I learned
+- Runtime imports make concurrent initialization bugs more obvious because more widgets compile at startup.
+- A registered module's URL must be created before rewriting imports, but the module can still read current host UI values from `window.__LIVE_WIDGET_HOST__` at import time.
+
+### What warrants a second pair of eyes
+- The import scanner is still regex-based. It is good enough for the MVP but should be replaced by parser-backed import analysis before expanding syntax support.
+
+### What should be done in the future
+- Add `@live/charts` as a second virtual module.
+- Add parser-backed import rewriting.
+- Add tests for accepted `@live/base` imports, rejected unknown imports, and dynamic import rejection.
+- Implement widget-to-widget imports only after dependency graph tracking is added.
+
+### Code review instructions
+- Run `pnpm install && pnpm build && pnpm server`.
+- Open `http://127.0.0.1:8484/` and verify `widget-005` renders `Imported base widgets`.
+- Use the sample picker to patch the `Imported base widgets` sample into another widget.
+- Confirm `Patch bad import` still rejects unregistered bare imports.
+
+### Technical details
+- Added:
+  - `src/moduleRegistry.ts`
+- Updated:
+  - `src/importPolicy.ts`
+  - `src/liveWidgetRuntime.ts`
+  - `src/types.ts`
+  - `src/index.ts`
+  - `demo/src/main.tsx`
+  - `demo/src/style.css`
+  - `server/main.go`
+  - `tasks.md`
+  - `changelog.md`
+- Validation:
+  - `pnpm build`
+  - `cd server && go test ./...`
+  - browser smoke test via Playwright

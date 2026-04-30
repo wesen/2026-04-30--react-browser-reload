@@ -1,12 +1,15 @@
 import type React from "react";
+import type { RuntimeModuleRegistry } from "./moduleRegistry";
 
 export type WidgetMessageType = "text" | "widget";
 
 export type WidgetTrustLevel = "trusted" | "untrusted";
 
+export type ImportPolicyMode = "strict" | "allowlist";
+
 export type WidgetRuntimePolicy = {
   trustLevel: WidgetTrustLevel;
-  allowlistMode: "strict" | "allowlist";
+  allowlistMode: ImportPolicyMode;
   permittedApis: string[];
   sourceHash?: string;
 };
@@ -33,7 +36,9 @@ export type CompileOptions = {
   host: WidgetHostContext;
   sourceMap?: boolean;
   filename?: string;
-  allowlistMode?: "strict" | "allowlist";
+  allowlistMode?: ImportPolicyMode;
+  registry?: RuntimeModuleRegistry;
+  allowWidgetImports?: boolean;
 };
 
 export type WidgetHostContext = {

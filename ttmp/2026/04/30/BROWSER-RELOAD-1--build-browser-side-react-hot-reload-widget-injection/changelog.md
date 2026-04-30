@@ -2,6 +2,17 @@
 
 ## 2026-04-30
 
+Implemented MVP importable base widget support: added `RuntimeModuleRegistry`, registered `@live/base` as a host-UI facade blob module, rewrote approved imports to blob URLs, fixed concurrent esbuild initialization, and added an imported-base demo widget.
+
+### Related Files
+
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/src/moduleRegistry.ts — Runtime module registry and `@live/base` facade module registration.
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/src/importPolicy.ts — Import rewriting now resolves registered live widget modules.
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/src/liveWidgetRuntime.ts — Compile path now installs base modules, records dependencies, and guards concurrent esbuild initialization.
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/demo/src/main.tsx — Demo now provides host UI components and a sample widget importing from `@live/base`.
+
+## 2026-04-30
+
 Polished the end-to-end demo harness with four seeded widget examples, a sample picker/create flow, CodeMirror TSX editor with syntax highlighting, and a dark glassmorphism UI refresh.
 
 ### Related Files

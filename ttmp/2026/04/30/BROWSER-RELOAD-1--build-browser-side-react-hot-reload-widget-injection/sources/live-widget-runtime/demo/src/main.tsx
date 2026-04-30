@@ -17,7 +17,78 @@ type StreamEvent = {
   at: string;
 };
 
+function Card({ title, children }: { title?: string; children: React.ReactNode }) {
+  return (
+    <section className="demo-widget base-card-widget">
+      {title ? <h3>{title}</h3> : null}
+      {children}
+    </section>
+  );
+}
+
+function Button(props: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button {...props} className={`primary-action ${props.className ?? ""}`} />;
+}
+
+function Stack({ gap = 8, children }: { gap?: number; children: React.ReactNode }) {
+  return <div style={{ display: "flex", flexDirection: "column", gap }}>{children}</div>;
+}
+
+function Badge({ children }: { children: React.ReactNode }) {
+  return <span className="base-badge">{children}</span>;
+}
+
+function MetricGrid({ items }: { items: Array<[string, string, string]> }) {
+  return (
+    <div className="metric-grid">
+      {items.map(([label, value, delta]) => (
+        <div className="metric-card" key={label}>
+          <span>{label}</span>
+          <strong>{value}</strong>
+          <em>{delta}</em>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Sparkline({ values }: { values: number[] }) {
+  const max = Math.max(...values);
+  return (
+    <div className="bars">
+      {values.map((value, index) => (
+        <i key={index} style={{ height: 24 + (value / max) * 86 }} title={String(value)} />
+      ))}
+    </div>
+  );
+}
+
+const LIVE_WIDGET_UI = { Card, Button, Stack, Badge, MetricGrid, Sparkline };
+
 const SAMPLE_WIDGETS = {
+  importedBase: {
+    label: "Imported base widgets",
+    props: { region: "EU" },
+    source: `import { Card, Button, Stack, Badge, MetricGrid } from "@live/base";
+
+export default function ImportedBaseWidget(props) {
+  const [region, setRegion] = React.useState(props.region || "EU");
+  const items = [
+    ["Region", region, "live"],
+    ["Widgets", "4", "+base"],
+    ["Compile", "blob", "esm"],
+  ];
+  return (
+    <Card title="Imported base widgets">
+      <Stack gap={10}>
+        <Badge>@live/base</Badge>
+        <MetricGrid items={items} />
+        <Button onClick={() => setRegion(region === "EU" ? "US" : "EU")}>Toggle region</Button>
+      </Stack>
+    </Card>
+  );
+}`,
+  },
   counter: {
     label: "Counter card",
     props: { greeting: "from the editor" },
@@ -112,7 +183,7 @@ const SAMPLE_WIDGETS = {
   },
 } as const;
 
-const DEFAULT_WIDGET_SOURCE = SAMPLE_WIDGETS.counter.source;
+const DEFAULT_WIDGET_SOURCE = SAMPLE_WIDGETS.importedBase.source;
 
 const BROKEN_WIDGET_SOURCE = `export default function BrokenWidget() {
   return <div>{missing.value}</div>;
@@ -127,7 +198,7 @@ function App() {
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [selectedId, setSelectedId] = React.useState<string>("widget-001");
   const [draftSource, setDraftSource] = React.useState(DEFAULT_WIDGET_SOURCE);
-  const [sampleKey, setSampleKey] = React.useState<keyof typeof SAMPLE_WIDGETS>("counter");
+  const [sampleKey, setSampleKey] = React.useState<keyof typeof SAMPLE_WIDGETS>("importedBase");
   const [status, setStatus] = React.useState("loading");
   const selectedMessage = messages.find((msg) => msg.id === selectedId && msg.type === "widget");
 
@@ -288,7 +359,7 @@ function App() {
                 return (
                   <article className="timeline-card" key={message.id}>
                     <small>{message.id} · widget</small>
-                    <WidgetMessage message={message as ChatMessage & { type: "widget" }} host={{ React }} />
+                    <WidgetMessage message={message as ChatMessage & { type: "widget" }} host={{ React, UI: LIVE_WIDGET_UI }} />
                   </article>
                 );
               }

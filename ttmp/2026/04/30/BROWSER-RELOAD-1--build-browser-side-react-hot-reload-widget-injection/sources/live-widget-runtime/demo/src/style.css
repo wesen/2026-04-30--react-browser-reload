@@ -259,7 +259,14 @@ select { padding-right: 1.5rem; }
   text-transform: uppercase;
 }
 .counter-widget { align-items: center; display: flex; gap: 16px; justify-content: space-between; }
-.metrics-widget, .todo-widget, .spark-widget { background: #fff; }
+.metrics-widget, .todo-widget, .spark-widget, .base-card-widget { background: #fff; }
+.base-badge {
+  border: 2px solid #000;
+  display: inline-block;
+  font-weight: 900;
+  padding: 2px 6px;
+  width: max-content;
+}
 
 .metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .metric-card { background: #fff; border: 2px solid #000; padding: 10px; }

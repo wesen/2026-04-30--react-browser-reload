@@ -3,6 +3,7 @@ import * as esbuild from "esbuild-wasm";
 import { validateAndRewriteImports } from "./importPolicy";
 import type { ChatMessage, CompileOptions, CompiledWidgetModule, WidgetHostContext } from "./types";
 import { getHostPolicy, installHostGlobals } from "./host";
+import { defaultRuntimeModuleRegistry, installBaseWidgetModules, type RuntimeModuleEntry } from "./moduleRegistry";
 
 // Singleton state for runtime initialization and module lifecycle.
 type CompiledEntry = {
@@ -10,9 +11,11 @@ type CompiledEntry = {
   sourceHash: string;
   component: React.ComponentType<Record<string, unknown>>;
   compiledAt: string;
+  dependencies: RuntimeModuleEntry[];
 };
 
 let initialized = false;
+let initializePromise: Promise<void> | null = null;
 const compiledById = new Map<string, CompiledEntry>();
 
 function hashSource(source: string): string {
@@ -24,14 +27,18 @@ function hashSource(source: string): string {
 }
 
 export async function initLiveWidgetRuntime(hostContext: WidgetHostContext): Promise<void> {
+  installHostGlobals(hostContext);
+  installBaseWidgetModules(defaultRuntimeModuleRegistry, hostContext);
+
   if (!initialized) {
-    await esbuild.initialize({
+    initializePromise ??= esbuild.initialize({
       wasmURL: "/esbuild.wasm",
       // Keep init simple and defer diagnostics to compile step.
+    }).then(() => {
+      initialized = true;
     });
 
-    installHostGlobals(hostContext);
-    initialized = true;
+    await initializePromise;
   }
 }
 
@@ -58,9 +65,18 @@ export async function compileLiveWidget(
   const host = options.host;
 
   await initLiveWidgetRuntime(host);
+  const registry = options.registry ?? defaultRuntimeModuleRegistry;
+  installBaseWidgetModules(registry, host);
 
   const sourceHash = `${hashSource(message.source)}:${options.allowlistMode ?? "strict"}`;
-  const rewrittenSource = validateAndRewriteImports(message.source, hostPolicy.allowlistMode);
+  const importResult = validateAndRewriteImports(message.source, {
+    mode: hostPolicy.allowlistMode,
+    messageId: message.id,
+    trustLevel: hostPolicy.trustLevel,
+    registry,
+    allowWidgetImports: options.allowWidgetImports ?? false,
+  });
+  const rewrittenSource = importResult.source;
 
   const wrappedSource = [
     `const React = window.__LIVE_WIDGET_HOST__.React;`,
@@ -104,6 +120,7 @@ export async function compileLiveWidget(
       sourceHash,
       component: mod.default as React.ComponentType<Record<string, unknown>>,
       compiledAt: new Date().toISOString(),
+      dependencies: importResult.dependencies,
     };
 
     compiledById.set(message.id, entry);

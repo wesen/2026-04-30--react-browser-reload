@@ -108,6 +108,19 @@ func newServer(staticRoot string) *server {
 }`,
 			WidgetRuntime: defaultWidgetRuntime(),
 		},
+		ChatMessage{
+			Type: TypeWidget,
+			ID:   "widget-005",
+			Source: `import { Card, Button, Stack, Badge, MetricGrid } from "@live/base";
+
+export default function ImportedBaseWidget(props) {
+  const [region, setRegion] = React.useState(props.region || "EU");
+  const items = [["Region", region, "live"], ["Widgets", "base", "import"], ["Runtime", "blob", "esm"]];
+  return <Card title="Imported base widgets"><Stack gap={10}><Badge>@live/base</Badge><MetricGrid items={items} /><Button onClick={() => setRegion(region === "EU" ? "US" : "EU")}>Toggle region</Button></Stack></Card>;
+}`,
+			WidgetRuntime: defaultWidgetRuntime(),
+			Props:         map[string]any{"region": "EU"},
+		},
 	); err != nil {
 		panic(err)
 	}
