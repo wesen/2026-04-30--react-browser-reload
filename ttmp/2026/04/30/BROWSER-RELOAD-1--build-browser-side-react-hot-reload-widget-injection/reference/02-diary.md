@@ -588,3 +588,68 @@ I updated the ticket index summary to reflect that the implementation scaffold i
 - Files touched:
   - `index.md`
   - `changelog.md`
+
+## Step 7: Add Go harness server for manual API + stream testing
+
+Built a lightweight Go server under `sources/live-widget-runtime/server` to make runtime verification possible without waiting on a full host app.
+
+### Prompt Context
+
+**User prompt (verbatim): (same as Step 4)**
+
+- Task request: "ok, build the server in go."
+
+### What I did
+- Added `sources/live-widget-runtime/server/go.mod` with standard-library-only dependencies.
+- Added `main.go` with `net/http` handlers:
+  - `GET /api/messages` (list)
+  - `POST /api/messages`
+  - `GET /api/messages/{id}`
+  - `PUT /api/messages/{id}`
+  - `DELETE /api/messages/{id}`
+  - `PATCH /api/messages/{id}/source`
+  - `GET /api/stream` (SSE update stream)
+  - `GET /` static demo page
+- Added in-memory store + event-broadcast layer in `storage.go` with validation, seed data, and ordered list retention.
+- Added simple JSON types in `types.go` matching the runtime contract.
+- Added `/server/web/index.html` harness page for quick manual endpoint checks.
+
+### Why
+- Gives you an immediately runnable backend for integration testing and replaying widget source updates before embedding this in a complete SPA.
+
+### What worked
+- `go test` passes with no test files under the new module.
+- Server compiles successfully with standard library only (no framework dependency).
+- Static fallback works and `/api/messages` responds from seeded payload.
+
+### What didn't work
+- Live endpoint verification was not executed end-to-end yet because this session focused on implementation pass.
+
+### What I learned
+- This approach keeps browser-runtime scaffolding and API lifecycle independent of host application assumptions.
+
+### What was tricky to build
+- Using Go 1.22+ `http.ServeMux` path patterns while preserving method checks and ordered route registration.
+- Keeping SSE stream non-blocking without stalling slow clients.
+
+### What warrants a second pair of eyes
+- Confirm security model for write endpoints (auth/rate limiting) before opening outside localhost.
+
+### What should be done in the future
+- Add auth and request limits.
+- Add integration tests in a host app calling this server + rendering via `WidgetMessage`.
+
+### Code review instructions
+- Run a quick manual check: `GET /api/messages`, `POST /api/messages`, `PATCH /api/messages/widget-001/source`.
+- Confirm SSE stays alive when idle and does not leak subscriptions after disconnect.
+
+### Technical details
+- Run commands:
+  - `cd sources/live-widget-runtime/server && go test ./...`
+  - `cd sources/live-widget-runtime/server && WIDGET_SERVER_ADDR=:8090 go run .`
+  - `curl http://localhost:8090/api/messages`
+  - `curl -X PATCH http://localhost:8090/api/messages/widget-001/source -H 'content-type: application/json' -d '{"source":"export default function DemoWidget(){ return <div>updated</div>; }"}'`
+- Files added:
+  - `sources/live-widget-runtime/server/{go.mod,main.go,storage.go,types.go}`
+  - `sources/live-widget-runtime/server/web/index.html`
+- Validation: `gofmt` and `go test`.

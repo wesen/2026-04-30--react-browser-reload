@@ -20,6 +20,7 @@
 - [x] Add acceptance and threat model playbook for policy and pass criteria
 - [x] Add initial implementation notes and source code package for `BROWSER-RELOAD-1`
 - [x] Add `WidgetRuntime` test harness sketch and security/iframe scaffolding
+- [x] Build a Go-based harness server (`/api/messages`, `/api/stream`) for local runtime integration and manual verification
 - [x] Finalize and upload implementation documentation bundle to reMarkable
 
 ## Notes

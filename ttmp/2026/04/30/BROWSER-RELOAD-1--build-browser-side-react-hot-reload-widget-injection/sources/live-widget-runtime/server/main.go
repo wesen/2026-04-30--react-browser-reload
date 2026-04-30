@@ -1,0 +1,314 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+type server struct {
+	store      *MessageStore
+	bus        *EventBus
+	staticRoot string
+}
+
+func newServer(staticRoot string) *server {
+	st := NewMessageStore()
+	bus := NewEventBus()
+
+	if err := st.Seed(
+		ChatMessage{
+			Type:   TypeText,
+			ID:     "welcome-001",
+			Text:   "Widget runtime harness server is running.",
+			Source: "",
+		},
+		ChatMessage{
+			Type: TypeWidget,
+			ID:   "widget-001",
+			Source: `export default function DemoWidget() {
+		  return <div style={{padding: 10, border: "1px solid #ddd", borderRadius: 8}}>Hello from runtime payload.</div>;
+		}`,
+			WidgetRuntime: &WidgetRuntimePolicy{
+				TrustLevel:    TrustTrusted,
+				AllowlistMode: "strict",
+				PermittedApis: []string{"React", "useState", "useEffect", "useMemo", "useCallback", "useRef"},
+			},
+			Props: map[string]any{
+				"greeting": "from seeded widget",
+			},
+		},
+	); err != nil {
+		panic(err)
+	}
+
+	return &server{store: st, bus: bus, staticRoot: staticRoot}
+}
+
+func main() {
+	staticRoot := getEnv("WIDGET_SERVER_STATIC_DIR", filepath.Join("web"))
+	s := newServer(staticRoot)
+
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("GET /healthz", s.handleHealthz)
+	mux.HandleFunc("GET /api/messages", s.handleMessagesList)
+	mux.HandleFunc("POST /api/messages", s.handleMessagesCreate)
+	mux.HandleFunc("GET /api/messages/{id}", s.handleMessageGet)
+	mux.HandleFunc("PUT /api/messages/{id}", s.handleMessagePut)
+	mux.HandleFunc("DELETE /api/messages/{id}", s.handleMessageDelete)
+	mux.HandleFunc("PATCH /api/messages/{id}/source", s.handleMessageSourcePatch)
+	mux.HandleFunc("GET /api/stream", s.handleStream)
+
+	mux.Handle("GET /", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		spaFileServer(s.staticRoot).ServeHTTP(w, r)
+	}))
+
+	addr := getEnv("WIDGET_SERVER_ADDR", ":8080")
+	log.Printf("Starting widget server on %s", addr)
+	log.Printf("Serving static from: %s", s.staticRoot)
+	if err := http.ListenAndServe(addr, mux); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func (s *server) handleHealthz(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status": "ok",
+		"time":   time.Now().UTC().Format(time.RFC3339),
+	})
+}
+
+func (s *server) handleMessagesList(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"messages": s.store.List(),
+	})
+}
+
+func (s *server) handleMessagesCreate(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+
+	var payload ChatMessage
+	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	msg, err := s.store.Put(payload)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	go s.bus.Publish(StreamEvent{Type: MessageCreated, MessageID: msg.ID, Message: msg})
+	writeJSON(w, http.StatusCreated, msg)
+}
+
+func (s *server) handleMessageGet(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+
+	id := r.PathValue("id")
+	msg, ok := s.store.Get(id)
+	if !ok {
+		writeError(w, http.StatusNotFound, "message not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, msg)
+}
+
+func (s *server) handleMessagePut(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPut {
+		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+
+	id := r.PathValue("id")
+	_, exists := s.store.Get(id)
+	if !exists {
+		writeError(w, http.StatusNotFound, "message not found")
+		return
+	}
+	var payload ChatMessage
+	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	payload.ID = id
+
+	msg, err := s.store.Put(payload)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	go s.bus.Publish(StreamEvent{Type: MessageUpdated, MessageID: msg.ID, Message: msg})
+	writeJSON(w, http.StatusOK, msg)
+}
+
+func (s *server) handleMessageDelete(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodDelete {
+		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+
+	id := r.PathValue("id")
+	msg, ok := s.store.Get(id)
+	if !ok {
+		writeError(w, http.StatusNotFound, "message not found")
+		return
+	}
+
+	if !s.store.Delete(id) {
+		writeError(w, http.StatusInternalServerError, "failed to delete message")
+		return
+	}
+
+	go s.bus.Publish(StreamEvent{Type: MessageDeleted, MessageID: id, Message: msg})
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *server) handleMessageSourcePatch(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPatch {
+		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+
+	id := r.PathValue("id")
+	current, ok := s.store.Get(id)
+	if !ok {
+		writeError(w, http.StatusNotFound, "message not found")
+		return
+	}
+	if current.Type != TypeWidget {
+		writeError(w, http.StatusBadRequest, "only widget messages allow source updates")
+		return
+	}
+
+	var patch struct {
+		Source string `json:"source"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&patch); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	if strings.TrimSpace(patch.Source) == "" {
+		writeError(w, http.StatusBadRequest, "source cannot be empty")
+		return
+	}
+	current.Source = patch.Source
+
+	msg, err := s.store.Put(current)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	go s.bus.Publish(StreamEvent{Type: MessageUpdated, MessageID: msg.ID, Message: msg})
+	writeJSON(w, http.StatusOK, msg)
+}
+
+func (s *server) handleStream(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.WriteHeader(http.StatusOK)
+
+	f, ok := w.(http.Flusher)
+	if !ok {
+		writeError(w, http.StatusInternalServerError, "streaming unsupported")
+		return
+	}
+
+	subscriber := s.bus.Subscribe()
+	defer s.bus.Unsubscribe(subscriber)
+
+	writeSSE(w, "connected", fmt.Sprintf("%d", len(s.store.List())))
+	f.Flush()
+
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case evt := <-subscriber:
+			payload, err := json.Marshal(evt)
+			if err != nil {
+				writeSSE(w, "error", err.Error())
+				f.Flush()
+				continue
+			}
+			writeSSE(w, "message", string(payload))
+			f.Flush()
+		case <-time.After(20 * time.Second):
+			// Keep connection alive for proxies.
+			writeSSE(w, ":", "keep-alive")
+			f.Flush()
+		}
+	}
+}
+
+func writeSSE(w http.ResponseWriter, event string, data string) {
+	if event == ":" {
+		_, _ = fmt.Fprintf(w, ": %s\n\n", data)
+		return
+	}
+	_, _ = fmt.Fprintf(w, "event: %s\n", event)
+	_, _ = fmt.Fprintf(w, "data: %s\n\n", data)
+}
+
+func spaFileServer(root string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		clean := filepath.Clean(r.URL.Path)
+		if clean == "/" {
+			clean = "/index.html"
+		}
+		path := filepath.Join(root, clean)
+		if strings.Contains(path, "..") {
+			writeError(w, http.StatusBadRequest, "invalid path")
+			return
+		}
+
+		if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
+			r.URL.Path = "/index.html"
+		}
+		http.ServeFile(w, r, filepath.Join(root, r.URL.Path))
+	})
+}
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(body); err != nil {
+		log.Printf("failed to write JSON response: %v", err)
+	}
+}
+
+func writeError(w http.ResponseWriter, status int, message string) {
+	writeJSON(w, status, map[string]any{"error": message})
+}
+
+func getEnv(key, fallback string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return fallback
+}

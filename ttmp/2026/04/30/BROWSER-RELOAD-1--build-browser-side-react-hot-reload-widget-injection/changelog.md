@@ -61,6 +61,16 @@ Uploaded updated implementation+QA documentation pack to reMarkable as v2 artifa
 
 ## 2026-04-30
 
+Built a Go harness server under `sources/live-widget-runtime/server` with API endpoints for widget messages, SSE updates, seeded test payloads, and a small static demo page.
+
+### Related Files
+
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/server/main.go — Go HTTP server entrypoint and handlers (`/api/messages`, `/api/stream`, static fallback).
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/server/storage.go — In-memory message store + event bus used by endpoints.
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/server/web/index.html — Manual local test page + endpoint usage notes.
+
+## 2026-04-30
+
 Updated ticket index status text to reflect implemented runtime scaffold and explicit follow-up integration work remaining.
 
 ### Related Files

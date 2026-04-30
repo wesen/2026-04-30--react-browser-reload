@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Widget Runtime Go Harness</title>
+    <style>
+      body {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        margin: 2rem;
+        line-height: 1.45;
+      }
+      pre {
+        background: #111827;
+        color: #e5e7eb;
+        border-radius: 8px;
+        padding: 12px;
+        overflow: auto;
+      }
+      .row {
+        margin-bottom: 1rem;
+      }
+      button {
+        margin-left: .5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Live Widget Runtime Harness</h1>
+
+    <p>
+      Go server serving widget runtime data endpoints:
+    </p>
+
+    <ul>
+      <li><code>GET /api/messages</code> — list messages</li>
+      <li><code>POST /api/messages</code> — create message</li>
+      <li><code>GET /api/messages/{id}</code> — fetch one</li>
+      <li><code>PATCH /api/messages/{id}/source</code> — update widget source for hot-reload testing</li>
+      <li><code>GET /api/stream</code> — SSE event stream for updates</li>
+    </ul>
+
+    <div class="row">
+      <button id="refresh">Refresh messages</button>
+      <span id="status"></span>
+    </div>
+
+    <pre id="output">loading…</pre>
+
+    <script>
+      const status = document.getElementById('status');
+      const output = document.getElementById('output');
+      const refresh = document.getElementById('refresh');
+
+      async function load() {
+        status.textContent = 'loading';
+        const res = await fetch('/api/messages');
+        const data = await res.json();
+        output.textContent = JSON.stringify(data, null, 2);
+        status.textContent = 'loaded';
+      }
+
+      refresh.addEventListener('click', load);
+      load();
+
+      const stream = new EventSource('/api/stream');
+      stream.addEventListener('message', (event) => {
+        console.log('stream event', event.data);
+      });
+      stream.addEventListener('error', () => {
+        status.textContent = 'stream disconnected';
+      });
+    </script>
+  </body>
+</html>
