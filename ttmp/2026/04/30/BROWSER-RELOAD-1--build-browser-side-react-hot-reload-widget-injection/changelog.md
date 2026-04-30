@@ -2,6 +2,17 @@
 
 ## 2026-04-30
 
+Replaced MVP regex import rewriting with parser-backed `es-module-lexer` import analysis, made import rewriting async, and added Vitest coverage for named, multiline, namespace, side-effect, re-export, comment, unknown, and dynamic-import cases.
+
+### Related Files
+
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/src/importParser.ts — New parser-backed import locator using `es-module-lexer`.
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/src/importPolicy.ts — Rewrites parser-located specifier ranges through the runtime registry.
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/src/importPolicy.test.ts — Unit coverage for supported and rejected import forms.
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/src/liveWidgetRuntime.ts — Compile path now awaits async import rewriting.
+
+## 2026-04-30
+
 Added `@live/charts` as a second virtual module and moved `MetricGrid`/`Sparkline` imports out of `@live/base`, validating that one widget can import from multiple approved runtime modules.
 
 ### Related Files

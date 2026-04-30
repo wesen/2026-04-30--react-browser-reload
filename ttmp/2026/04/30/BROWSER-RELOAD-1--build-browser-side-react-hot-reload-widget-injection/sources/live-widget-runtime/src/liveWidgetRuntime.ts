@@ -69,7 +69,7 @@ export async function compileLiveWidget(
   installBaseWidgetModules(registry, host);
 
   const sourceHash = `${hashSource(message.source)}:${options.allowlistMode ?? "strict"}`;
-  const importResult = validateAndRewriteImports(message.source, {
+  const importResult = await validateAndRewriteImports(message.source, {
     mode: hostPolicy.allowlistMode,
     messageId: message.id,
     trustLevel: hostPolicy.trustLevel,

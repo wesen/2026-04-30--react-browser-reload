@@ -1,3 +1,4 @@
+import { parseWidgetImports } from "./importParser";
 import { defaultRuntimeModuleRegistry, type RuntimeModuleEntry, type RuntimeModuleRegistry } from "./moduleRegistry";
 import type { ImportPolicyMode, WidgetTrustLevel } from "./types";
 
@@ -21,9 +22,11 @@ export type ImportRewriteResult = {
   dependencies: RuntimeModuleEntry[];
 };
 
-const RE_BARE_IMPORT = /^\s*import\s+(?:[\w*{},\s]+\s+from\s+)?["']([^"']+)["'];?/gm;
-const RE_FROM_IMPORT = /\bfrom\s+["']([^"']+)["']/gm;
-const RE_DYNAMIC_IMPORT = /\bimport\s*\(\s*["']([^"']+)["']\s*\)/m;
+type Replacement = {
+  start: number;
+  end: number;
+  value: string;
+};
 
 const URL_ALLOWLIST: Record<string, string> = {
   "react/jsx-runtime": "https://unpkg.com/react@19.1.0/jsx-runtime",
@@ -37,6 +40,20 @@ function isRelativeOrAbsoluteUrl(specifier: string): boolean {
     || specifier.startsWith("https://")
     || specifier.startsWith("blob:")
     || specifier.startsWith("data:");
+}
+
+function applyReplacements(source: string, replacements: Replacement[]): string {
+  return replacements
+    .sort((a, b) => b.start - a.start)
+    .reduce((current, replacement) => {
+      return `${current.slice(0, replacement.start)}${replacement.value}${current.slice(replacement.end)}`;
+    }, source);
+}
+
+function uniquePushDependency(dependencies: RuntimeModuleEntry[], entry: RuntimeModuleEntry): void {
+  if (!dependencies.some((dependency) => dependency.specifier === entry.specifier && dependency.url === entry.url)) {
+    dependencies.push(entry);
+  }
 }
 
 function rewriteSpecifier(
@@ -55,7 +72,7 @@ function rewriteSpecifier(
   });
 
   if (resolution.allowed) {
-    dependencies.push(resolution.entry);
+    uniquePushDependency(dependencies, resolution.entry);
     return resolution.url;
   }
 
@@ -73,10 +90,10 @@ function rewriteSpecifier(
   throw new Error(`Import not in allowlist: ${specifier}. ${resolution.reason}`);
 }
 
-export function validateAndRewriteImports(
+export async function validateAndRewriteImports(
   source: string,
   contextOrMode: ImportRewriteContext | ImportPolicyMode,
-): ImportRewriteResult {
+): Promise<ImportRewriteResult> {
   const context: Required<ImportRewriteContext> = typeof contextOrMode === "string"
     ? {
         mode: contextOrMode,
@@ -91,21 +108,24 @@ export function validateAndRewriteImports(
         ...contextOrMode,
       };
 
-  const dynamicImport = RE_DYNAMIC_IMPORT.exec(source);
-  if (dynamicImport) {
-    throw new Error(`Dynamic import() is not supported in live widget source yet: ${dynamicImport[1]}`);
+  const imports = await parseWidgetImports(source);
+  const dependencies: RuntimeModuleEntry[] = [];
+  const replacements: Replacement[] = [];
+
+  for (const parsedImport of imports) {
+    if (parsedImport.kind === "dynamic") {
+      throw new Error(`Dynamic import() is not supported in live widget source yet: ${parsedImport.specifier}`);
+    }
+
+    replacements.push({
+      start: parsedImport.specifierStart,
+      end: parsedImport.specifierEnd,
+      value: rewriteSpecifier(parsedImport.specifier, context, dependencies),
+    });
   }
 
-  const dependencies: RuntimeModuleEntry[] = [];
-  let rewritten = source.replace(RE_FROM_IMPORT, (match, specifier: string) => {
-    const replacement = rewriteSpecifier(specifier, context, dependencies);
-    return match.replace(specifier, replacement);
-  });
-
-  rewritten = rewritten.replace(RE_BARE_IMPORT, (match, specifier: string) => {
-    const replacement = rewriteSpecifier(specifier, context, dependencies);
-    return match.replace(specifier, replacement);
-  });
-
-  return { source: rewritten, dependencies };
+  return {
+    source: applyReplacements(source, replacements),
+    dependencies,
+  };
 }

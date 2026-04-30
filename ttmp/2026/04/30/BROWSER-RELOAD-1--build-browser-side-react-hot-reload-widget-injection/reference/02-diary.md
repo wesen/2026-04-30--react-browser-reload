@@ -924,3 +924,74 @@ After writing the import registry design, I implemented the first concrete slice
   - `pnpm build`
   - `cd server && go test ./...`
   - browser smoke test via Playwright
+
+## Step 12: Replace regex import rewriting with parser-backed analysis
+
+I implemented the parser-backed import rewrite path using `es-module-lexer` and added unit tests around the supported import forms.
+
+### Prompt Context
+
+**User prompt (verbatim):**
+
+- "alright, build it, test it, then update the project report (and ofc your diary)"
+
+### What I did
+- Added `src/importParser.ts` to initialize `es-module-lexer` and return exact import specifier ranges.
+- Converted `validateAndRewriteImports` in `src/importPolicy.ts` from regex replacement to parser-located range replacement.
+- Made `validateAndRewriteImports` async and updated `compileLiveWidget` to `await` it.
+- Added `src/importPolicy.test.ts` with Vitest coverage for:
+  - named imports,
+  - multiline imports,
+  - namespace imports,
+  - side-effect imports,
+  - re-export specifiers,
+  - comments that look like imports,
+  - unknown bare imports,
+  - dynamic import rejection.
+- Added `es-module-lexer` to package dependencies.
+- Updated the Obsidian project report with a section explaining parser-backed rewriting.
+- Updated task and changelog records.
+
+### Why
+- Regex import rewriting was the known fragile part of the import system. Parser-backed ranges make import rewriting precise enough to support more syntax and future widget-to-widget dependency tracking.
+
+### What worked
+- `pnpm build` passed.
+- `pnpm test` passed: 1 file, 7 tests.
+- `cd server && go test ./...` passed.
+
+### What didn't work
+- No new blocker; the main tradeoff is bundle size because `es-module-lexer` is now part of the runtime bundle.
+
+### What I learned
+- The cleanest separation is: parser locates imports, registry decides whether each import is allowed, rewriter edits only specifier byte ranges.
+
+### What warrants a second pair of eyes
+- Review whether dynamic imports should stay rejected or become a separate explicit capability later.
+
+### What should be done in the future
+- Use the parsed dependency list to power a UI dependency inspector.
+- Implement widget-to-widget imports using the same parser-backed foundation plus dependency graph/cycle detection.
+
+### Code review instructions
+- Check `src/importParser.ts` for es-module-lexer initialization and range handling.
+- Check `src/importPolicy.test.ts` for coverage of comments and dynamic import rejection.
+- Run `pnpm build && pnpm test` from `sources/live-widget-runtime`.
+
+### Technical details
+- Added:
+  - `src/importParser.ts`
+  - `src/importPolicy.test.ts`
+- Updated:
+  - `src/importPolicy.ts`
+  - `src/liveWidgetRuntime.ts`
+  - `package.json`
+  - `pnpm-lock.yaml`
+  - Obsidian project report
+  - `tasks.md`
+  - `changelog.md`
+- Validation:
+  - `pnpm install`
+  - `pnpm build`
+  - `pnpm test`
+  - `cd server && go test ./...`
