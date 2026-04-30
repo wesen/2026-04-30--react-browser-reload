@@ -2,6 +2,16 @@
 
 ## 2026-04-30
 
+Added `@live/charts` as a second virtual module and moved `MetricGrid`/`Sparkline` imports out of `@live/base`, validating that one widget can import from multiple approved runtime modules.
+
+### Related Files
+
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/src/moduleRegistry.ts — Registers both `@live/base` and `@live/charts` facade modules.
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/demo/src/main.tsx — Imported-base sample now imports layout controls from `@live/base` and `MetricGrid` from `@live/charts`.
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/server/main.go — Seeded widget source now demonstrates multiple virtual imports.
+
+## 2026-04-30
+
 Implemented MVP importable base widget support: added `RuntimeModuleRegistry`, registered `@live/base` as a host-UI facade blob module, rewrote approved imports to blob URLs, fixed concurrent esbuild initialization, and added an imported-base demo widget.
 
 ### Related Files

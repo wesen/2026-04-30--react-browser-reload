@@ -4,7 +4,7 @@
 
 - [ ] Integrate runtime into real app message rendering pipeline
 - [ ] Add CI automated tests in consuming app
-- [ ] Extend importable base widget registry with parser-backed import rewriting and `@live/charts`
+- [ ] Replace MVP regex import rewriting with parser-backed import analysis
 - [ ] Implement optional widget-to-widget imports with dependency graph, cycle detection, and dirty marking
 - [ ] Replace untrusted iframe placeholder with production-safe sandbox mini-app
 
@@ -27,6 +27,7 @@
 - [x] Add polished demo UI, multiple seeded sample widgets, and CodeMirror syntax-highlighted source editor
 - [x] Design importable base widget registry and future widget-to-widget import system
 - [x] Implement MVP `@live/base` virtual module registry and demo imported base widget
+- [x] Add `@live/charts` virtual module and split chart components out of `@live/base`
 - [x] Finalize and upload implementation documentation bundle to reMarkable
 
 ## Notes

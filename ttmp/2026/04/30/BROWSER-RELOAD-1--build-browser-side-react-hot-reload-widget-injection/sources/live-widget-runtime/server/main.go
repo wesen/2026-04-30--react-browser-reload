@@ -111,7 +111,8 @@ func newServer(staticRoot string) *server {
 		ChatMessage{
 			Type: TypeWidget,
 			ID:   "widget-005",
-			Source: `import { Card, Button, Stack, Badge, MetricGrid } from "@live/base";
+			Source: `import { Card, Button, Stack, Badge } from "@live/base";
+import { MetricGrid } from "@live/charts";
 
 export default function ImportedBaseWidget(props) {
   const [region, setRegion] = React.useState(props.region || "EU");

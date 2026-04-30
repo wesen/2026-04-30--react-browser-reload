@@ -31,9 +31,12 @@ const BASE_WIDGET_EXPORTS = [
   "Button",
   "Stack",
   "Badge",
+  "Alert",
+] as const;
+
+const CHART_WIDGET_EXPORTS = [
   "MetricGrid",
   "Sparkline",
-  "Alert",
 ] as const;
 
 export class RuntimeModuleRegistry {
@@ -97,34 +100,50 @@ export function installBaseWidgetModules(
   registry: RuntimeModuleRegistry,
   _host: WidgetHostContext,
 ): void {
-  if (registry.has("@live/base")) {
-    return;
-  }
-
-  const moduleSource = `
+  if (!registry.has("@live/base")) {
+    const moduleSource = `
 const host = window.__LIVE_WIDGET_HOST__ || {};
 const UI = host.UI || {};
 export const Card = UI.Card;
 export const Button = UI.Button;
 export const Stack = UI.Stack;
 export const Badge = UI.Badge;
-export const MetricGrid = UI.MetricGrid;
-export const Sparkline = UI.Sparkline;
 export const Alert = UI.Alert;
-export default UI;
+export default { Card, Button, Stack, Badge, Alert };
 `;
 
-  const url = URL.createObjectURL(new Blob([moduleSource], { type: "text/javascript" }));
-  const entry: RuntimeModuleEntry = {
-    specifier: "@live/base",
-    url,
-    kind: "base",
-    trustLevel: "trusted",
-    exports: [...BASE_WIDGET_EXPORTS],
-    createdAt: new Date().toISOString(),
-    refCount: Number.POSITIVE_INFINITY,
-    revokeOnCleanup: true,
-  };
+    const url = URL.createObjectURL(new Blob([moduleSource], { type: "text/javascript" }));
+    registry.register({
+      specifier: "@live/base",
+      url,
+      kind: "base",
+      trustLevel: "trusted",
+      exports: [...BASE_WIDGET_EXPORTS],
+      createdAt: new Date().toISOString(),
+      refCount: Number.POSITIVE_INFINITY,
+      revokeOnCleanup: true,
+    });
+  }
 
-  registry.register(entry);
+  if (!registry.has("@live/charts")) {
+    const chartsSource = `
+const host = window.__LIVE_WIDGET_HOST__ || {};
+const UI = host.UI || {};
+export const MetricGrid = UI.MetricGrid;
+export const Sparkline = UI.Sparkline;
+export default { MetricGrid, Sparkline };
+`;
+
+    const url = URL.createObjectURL(new Blob([chartsSource], { type: "text/javascript" }));
+    registry.register({
+      specifier: "@live/charts",
+      url,
+      kind: "base",
+      trustLevel: "trusted",
+      exports: [...CHART_WIDGET_EXPORTS],
+      createdAt: new Date().toISOString(),
+      refCount: Number.POSITIVE_INFINITY,
+      revokeOnCleanup: true,
+    });
+  }
 }

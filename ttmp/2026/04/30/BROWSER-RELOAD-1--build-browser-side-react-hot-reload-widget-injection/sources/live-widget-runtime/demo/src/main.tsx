@@ -69,7 +69,8 @@ const SAMPLE_WIDGETS = {
   importedBase: {
     label: "Imported base widgets",
     props: { region: "EU" },
-    source: `import { Card, Button, Stack, Badge, MetricGrid } from "@live/base";
+    source: `import { Card, Button, Stack, Badge } from "@live/base";
+import { MetricGrid } from "@live/charts";
 
 export default function ImportedBaseWidget(props) {
   const [region, setRegion] = React.useState(props.region || "EU");
