@@ -19,6 +19,14 @@ type server struct {
 	staticRoot string
 }
 
+func defaultWidgetRuntime() *WidgetRuntimePolicy {
+	return &WidgetRuntimePolicy{
+		TrustLevel:    TrustTrusted,
+		AllowlistMode: "strict",
+		PermittedApis: []string{"React", "useState", "useEffect", "useMemo", "useCallback", "useRef"},
+	}
+}
+
 func newServer(staticRoot string) *server {
 	st := NewMessageStore()
 	bus := NewEventBus()
@@ -33,17 +41,73 @@ func newServer(staticRoot string) *server {
 		ChatMessage{
 			Type: TypeWidget,
 			ID:   "widget-001",
-			Source: `export default function DemoWidget() {
-		  return <div style={{padding: 10, border: "1px solid #ddd", borderRadius: 8}}>Hello from runtime payload.</div>;
-		}`,
-			WidgetRuntime: &WidgetRuntimePolicy{
-				TrustLevel:    TrustTrusted,
-				AllowlistMode: "strict",
-				PermittedApis: []string{"React", "useState", "useEffect", "useMemo", "useCallback", "useRef"},
-			},
+			Source: `export default function DemoWidget(props) {
+  const [count, setCount] = React.useState(0);
+  return (
+    <section className="demo-widget counter-widget">
+      <div>
+        <p className="widget-kicker">Interactive TSX</p>
+        <h3>Live widget compiled in your browser</h3>
+        <p>Greeting prop: {props.greeting || "none"}</p>
+      </div>
+      <button className="primary-action" onClick={() => setCount(count + 1)}>Count: {count}</button>
+    </section>
+  );
+}`,
+			WidgetRuntime: defaultWidgetRuntime(),
 			Props: map[string]any{
 				"greeting": "from seeded widget",
 			},
+		},
+		ChatMessage{
+			Type: TypeWidget,
+			ID:   "widget-002",
+			Source: `export default function MetricsWidget(props) {
+  const stats = [["Revenue", "$" + (props.revenue || 128400).toLocaleString(), "+18%"], ["Conversion", (props.conversion || 7.8) + "%", "+2.1%"], ["Latency", (props.latency || 142) + "ms", "-24ms"]];
+  return (
+    <section className="demo-widget metrics-widget">
+      <p className="widget-kicker">Operations pulse</p>
+      <h3>Quarterly launch room</h3>
+      <div className="metric-grid">
+        {stats.map(([label, value, delta]) => <div className="metric-card" key={label}><span>{label}</span><strong>{value}</strong><em>{delta}</em></div>)}
+      </div>
+    </section>
+  );
+}`,
+			WidgetRuntime: defaultWidgetRuntime(),
+			Props:         map[string]any{"revenue": 128400, "conversion": 7.8, "latency": 142},
+		},
+		ChatMessage{
+			Type: TypeWidget,
+			ID:   "widget-003",
+			Source: `export default function SparklineWidget() {
+  const values = [12, 18, 14, 24, 31, 27, 36, 48, 44, 58];
+  const max = Math.max(...values);
+  return (
+    <section className="demo-widget spark-widget">
+      <p className="widget-kicker">Realtime traffic</p>
+      <h3>Requests per minute</h3>
+      <div className="bars">{values.map((value, index) => <i key={index} style={{ height: 24 + (value / max) * 86 }} title={String(value)} />)}</div>
+      <strong>{values.at(-1)}k rpm</strong>
+    </section>
+  );
+}`,
+			WidgetRuntime: defaultWidgetRuntime(),
+		},
+		ChatMessage{
+			Type: TypeWidget,
+			ID:   "widget-004",
+			Source: `export default function TodoWidget() {
+  const [items, setItems] = React.useState([{ text: "Serve Go API", done: true }, { text: "Compile TSX in browser", done: true }, { text: "Ship polished demo", done: false }]);
+  return (
+    <section className="demo-widget todo-widget">
+      <p className="widget-kicker">Launch checklist</p>
+      <h3>Runtime readiness</h3>
+      {items.map((item, index) => <label className="todo-row" key={item.text}><input type="checkbox" checked={item.done} onChange={() => setItems(items.map((candidate, i) => i === index ? { ...candidate, done: !candidate.done } : candidate))} /><span>{item.text}</span></label>)}
+    </section>
+  );
+}`,
+			WidgetRuntime: defaultWidgetRuntime(),
 		},
 	); err != nil {
 		panic(err)

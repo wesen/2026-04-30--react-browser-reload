@@ -2,6 +2,16 @@
 
 ## 2026-04-30
 
+Polished the end-to-end demo harness with four seeded widget examples, a sample picker/create flow, CodeMirror TSX editor with syntax highlighting, and a dark glassmorphism UI refresh.
+
+### Related Files
+
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/demo/src/main.tsx — Adds sample widget catalog and CodeMirror editor.
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/demo/src/style.css — Adds polished dark UI and widget-specific visual styles.
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/server/main.go — Seeds multiple demo widget payloads at server startup.
+
+## 2026-04-30
+
 - Initial workspace created
 
 

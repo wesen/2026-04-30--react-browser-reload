@@ -738,3 +738,68 @@ I made the harness fully runnable so a developer can build once, start the Go se
   - `go run . -addr :8484`
   - `curl -I http://127.0.0.1:8484/esbuild.wasm`
   - Playwright browser check for rendered widget and bad import behavior.
+
+## Step 9: Improve demo polish, sample coverage, and editor UX
+
+I upgraded the demo from a functional harness into a nicer interactive showcase with seeded sample widgets, visual widget styles, and a CodeMirror TSX source editor.
+
+### Prompt Context
+
+**User prompt (verbatim):**
+
+- "create more sample widgets, add decent styling because it's so ugly. add syntax highlighting + codemirror for the source."
+
+### What I did
+- Added CodeMirror dependencies and wired `@uiw/react-codemirror` with JavaScript/TypeScript/JSX syntax highlighting and the One Dark theme.
+- Replaced the raw `<textarea>` source editor with a CodeMirror editor.
+- Added a sample widget catalog in the demo UI:
+  - Counter card
+  - Metric dashboard
+  - Todo checklist
+  - Sparkline chart
+- Added a sample picker and buttons to create/patch the selected sample.
+- Seeded the Go server with multiple widget messages instead of just one.
+- Rewrote demo styling into a dark glassmorphism dashboard with styled controls, panels, timeline cards, and sample-widget-specific styles.
+
+### Why
+- The demo should validate the runtime but also be pleasant enough to use repeatedly during development and review.
+- CodeMirror makes live TSX editing dramatically easier than editing plain text.
+
+### What worked
+- `pnpm build` passed after adding the CodeMirror dependencies.
+- `go test ./...` passed in the server module.
+- Browser verification showed 5 seeded messages and no current console warnings/errors.
+- The demo renders the sample picker, CodeMirror editor, and multiple timeline widget cards.
+
+### What didn't work
+- A stale Go process was still serving older in-memory state during verification; killing old harness processes and restarting the server showed all 5 seeded messages.
+
+### What I learned
+- For demos with in-memory state, it is worth checking for stale server processes before verifying seed changes.
+
+### What warrants a second pair of eyes
+- Review bundle size tradeoff after adding CodeMirror; acceptable for a harness, but possibly too large for production without lazy loading.
+
+### What should be done in the future
+- Add Playwright screenshot/regression checks for the editor and sample widgets.
+- Optionally lazy-load CodeMirror only when the editor panel is visible.
+
+### Code review instructions
+- Run `pnpm install && pnpm build && pnpm server`, open `http://127.0.0.1:8484/`, and verify:
+  - four seeded widget cards render,
+  - sample picker can patch/create widgets,
+  - CodeMirror syntax highlighting appears,
+  - bad import still shows strict-mode error.
+
+### Technical details
+- Updated:
+  - `demo/src/main.tsx`
+  - `demo/src/style.css`
+  - `package.json`
+  - `pnpm-lock.yaml`
+  - `server/main.go`
+- Validation:
+  - `pnpm install`
+  - `pnpm build`
+  - `cd server && go test ./...`
+  - Browser smoke test via Playwright.
