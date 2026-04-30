@@ -2,7 +2,6 @@ package main
 
 import (
 	"encoding/json"
-	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -390,20 +389,43 @@ func writeSSE(w http.ResponseWriter, event string, data string) {
 func spaFileServer(root string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		clean := filepath.Clean(r.URL.Path)
-		if clean == "/" {
-			clean = "/index.html"
-		}
-		path := filepath.Join(root, clean)
-		if strings.Contains(path, "..") {
+		if strings.Contains(clean, "..") {
 			writeError(w, http.StatusBadRequest, "invalid path")
 			return
 		}
 
-		if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
-			r.URL.Path = "/index.html"
+		// The built React app lives under web/app. Vite generates app/index.html with
+		// the correct hashed JS and CSS asset links. Serve it for / and for SPA fallback.
+		appIndex := filepath.Join(root, "app", "index.html")
+		if clean == "/" && fileExists(appIndex) {
+			http.ServeFile(w, r, appIndex)
+			return
 		}
-		http.ServeFile(w, r, filepath.Join(root, r.URL.Path))
+
+		requestedPath := filepath.Join(root, strings.TrimPrefix(clean, "/"))
+		if fileExists(requestedPath) {
+			http.ServeFile(w, r, requestedPath)
+			return
+		}
+
+		if fileExists(appIndex) {
+			http.ServeFile(w, r, appIndex)
+			return
+		}
+
+		fallbackIndex := filepath.Join(root, "index.html")
+		if fileExists(fallbackIndex) {
+			http.ServeFile(w, r, fallbackIndex)
+			return
+		}
+
+		writeError(w, http.StatusNotFound, "demo app not built; run `pnpm build` from sources/live-widget-runtime")
 	})
+}
+
+func fileExists(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && !info.IsDir()
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {

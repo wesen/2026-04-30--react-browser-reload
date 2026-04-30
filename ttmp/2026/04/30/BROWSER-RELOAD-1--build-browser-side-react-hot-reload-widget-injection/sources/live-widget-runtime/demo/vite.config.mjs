@@ -8,21 +8,10 @@ export default defineConfig({
     "process.env.NODE_ENV": JSON.stringify("production"),
   },
   root: path.resolve(process.cwd(), "demo"),
+  base: "/app/",
   build: {
     outDir: path.resolve(process.cwd(), "server/web/app"),
     emptyOutDir: true,
     sourcemap: true,
-    lib: {
-      entry: path.resolve(process.cwd(), "demo/src/main.tsx"),
-      formats: ["es"],
-      fileName: () => "demo-app.js",
-    },
-    rollupOptions: {
-      output: {
-        entryFileNames: "demo-app.js",
-        chunkFileNames: "chunks/[name]-[hash].js",
-        assetFileNames: "assets/[name]-[hash][extname]",
-      },
-    },
   },
 });

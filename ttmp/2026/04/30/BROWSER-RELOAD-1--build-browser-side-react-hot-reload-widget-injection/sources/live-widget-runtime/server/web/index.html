@@ -3,13 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Live Widget Runtime Harness</title>
+    <title>Live Widget Runtime Harness - build required</title>
   </head>
-  <body>
-    <noscript>This demo needs JavaScript enabled.</noscript>
-    <div id="root">
-      <p style="font-family: sans-serif; padding: 24px;">Loading live widget runtime harness…</p>
-    </div>
-    <script type="module" src="/app/demo-app.js"></script>
+  <body style="font-family: sans-serif; padding: 24px;">
+    <h1>Demo app not built yet</h1>
+    <p>Run the following from <code>sources/live-widget-runtime</code>:</p>
+    <pre>pnpm install
+pnpm build
+pnpm server</pre>
+    <p>The real app is generated into <code>server/web/app/index.html</code> and served at <code>/</code>.</p>
   </body>
 </html>
