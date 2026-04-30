@@ -500,3 +500,51 @@ I implemented the first full code scaffold for the runtime path, including schem
   - `docmgr doc relate ...`
   - `docmgr changelog update ...`
 - Commit-ready state prepared for this implementation block.
+
+## Step 5: Finalize handoff and upload refreshed documentation bundle
+
+With core tasks implemented, I marked unresolved integration tasks clearly, updated the changelog, and uploaded a versioned reMarkable artifact (`v2`) containing the expanded docs and implementation notes.
+
+### Prompt Context
+
+**User prompt (verbatim): (same as Step 4)**
+
+- Task request: "now add tasks and implement it task by task, committing at appropriate intervals, continuing your diary"
+
+### What I did
+- Updated `tasks.md` with completed implementation tasks and three remaining app-integration tasks.
+- Uploaded refreshed bundle to `/ai/2026/04/30/BROWSER-RELOAD-1` as:
+  - `BROWSER-RELOAD-1 Browser-side React hot reload widget injection v2.pdf`.
+- Confirmed existing first bundle remains and added v2 with `--force` to avoid overwrite.
+
+### Why
+- The ticket is now complete as an implementation scaffold and documentation package; final artifacts are now versioned.
+
+### What worked
+- Re-upload path is clean with explicit dry-run validation before upload.
+- `remarquee cloud ls` confirms both historical and v2 handoff files.
+
+### What didn't work
+- First upload without `--force` failed with `SKIP` because the earlier PDF existed.
+
+### What I learned
+- Keep a deterministic remote filename scheme for interim uploads to avoid accidental `SKIP` behavior.
+
+### What warrants a second pair of eyes
+- Confirm whether downstream reviewers should consume the original bundle or v2; usually prefer highest semantic version.
+
+### What should be done in the future
+- Integrate scaffold into consuming app runtime and add actual Jest/Vitest tests.
+- Replace untrusted iframe placeholder with production-safe mini app bundle and strict message protocol.
+
+### Code review instructions
+- Confirm `tasks.md` reflects only remaining true integration tasks, and no completed scope is accidentally left unchecked.
+- Confirm reMarkable artifact and changelog timestamp are consistent.
+
+### Technical details
+- Upload commands executed:
+  - `remarquee upload bundle --dry-run ...` (full list of docs included)
+  - `remarquee upload bundle ... --name "BROWSER-RELOAD-1 Browser-side React hot reload widget injection v2" --force`
+- Remote folder:
+  - `/ai/2026/04/30/BROWSER-RELOAD-1`
+- Changelog entry added for v2 upload.

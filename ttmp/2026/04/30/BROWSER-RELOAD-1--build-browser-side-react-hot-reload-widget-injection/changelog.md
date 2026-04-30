@@ -49,3 +49,12 @@ Implemented runtime prototype package (compile pipeline, schema, host API, impor
 
 - ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/tasks.md — Tracks implemented tasks and remaining handoff action.
 
+
+## 2026-04-30
+
+Uploaded updated implementation+QA documentation pack to reMarkable as v2 artifact (includes runtime notes, new playbooks, and completed task tracker).
+
+### Related Files
+
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/reference/03-live-widget-runtime-notes.md — Contains implementation status after runtime package scaffold and upload.
+
