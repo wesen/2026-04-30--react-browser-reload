@@ -4,6 +4,8 @@
 
 - [ ] Integrate runtime into real app message rendering pipeline
 - [ ] Add CI automated tests in consuming app
+- [ ] Implement importable base widget registry (`@live/base`, `@live/charts`) with parser-backed import rewriting
+- [ ] Implement optional widget-to-widget imports with dependency graph, cycle detection, and dirty marking
 - [ ] Replace untrusted iframe placeholder with production-safe sandbox mini-app
 
 ## Completed
@@ -23,6 +25,7 @@
 - [x] Build a Go-based harness server (`/api/messages`, `/api/stream`) for local runtime integration and manual verification
 - [x] Add end-to-end React demo harness served by the Go server, including wasm copy/build scripts and manual hot-reload controls
 - [x] Add polished demo UI, multiple seeded sample widgets, and CodeMirror syntax-highlighted source editor
+- [x] Design importable base widget registry and future widget-to-widget import system
 - [x] Finalize and upload implementation documentation bundle to reMarkable
 
 ## Notes

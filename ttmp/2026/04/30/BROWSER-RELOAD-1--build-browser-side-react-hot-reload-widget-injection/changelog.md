@@ -97,3 +97,12 @@ Updated ticket index status text to reflect implemented runtime scaffold and exp
 
 - ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/index.md — Current implementation state is now reflected in ticket overview and remaining follow-up tasks.
 
+
+## 2026-04-30
+
+Added detailed design guide for importable base widget modules and future widget-to-widget imports using a controlled virtual module registry and dependency graph.
+
+### Related Files
+
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/design-doc/02-importable-base-widget-registry-and-widget-dependency-design.md — Primary analysis/design guide for safe widget imports and dependency reload behavior.
+

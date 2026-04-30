@@ -15,6 +15,8 @@ Owners:
 RelatedFiles:
     - Path: ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/design-doc/01-browser-side-react-widget-hot-reload-architecture.md
       Note: Architecture rationale and runtime design decisions.
+    - Path: ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/design-doc/02-importable-base-widget-registry-and-widget-dependency-design.md
+      Note: Detailed follow-up design for approved base widget imports
     - Path: ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/playbooks/01-acceptance-criteria-and-threat-model.md
       Note: Defines task gates
     - Path: ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/playbooks/02-test-and-qa-plan.md
@@ -25,18 +27,19 @@ RelatedFiles:
       Note: Worklog/decision log for the design pass.
     - Path: ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/reference/03-live-widget-runtime-notes.md
       Note: Implementation notes and file mapping for the first code draft.
+    - Path: ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/demo/src/main.tsx
+      Note: End-to-end React demo app that renders live widgets from the Go API.
     - Path: ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/server/main.go
       Note: Go harness server entrypoint and API routes for manual verification.
     - Path: ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/server/web/index.html
       Note: Browser page served by the harness for quick API checks.
-    - Path: ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/demo/src/main.tsx
-      Note: End-to-end React demo app that renders live widgets from the Go API.
 ExternalSources: []
 Summary: Design docs + implementation guide for browser-side React widget hot reload runtime.
 LastUpdated: 2026-04-30T16:02:24.821823394-04:00
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 
 

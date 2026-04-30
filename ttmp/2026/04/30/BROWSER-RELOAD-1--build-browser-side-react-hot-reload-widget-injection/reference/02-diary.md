@@ -803,3 +803,55 @@ I upgraded the demo from a functional harness into a nicer interactive showcase 
   - `pnpm build`
   - `cd server && go test ./...`
   - Browser smoke test via Playwright.
+
+## Step 10: Design importable base widgets and widget-to-widget dependency imports
+
+I added a new long-form design document explaining how widget source can safely import approved base modules and, in a later phase, previously injected widgets.
+
+### Prompt Context
+
+**User prompt (verbatim):**
+
+- "can we provide a set of base widgets and then `import` them in the hot reloaded source, so that it imports things. also import previously inject widgets, potentially? create a detailed analysis / design / implementation guide that is very detailed for a new intern... Store in the ticket and then upload to remarkable."
+
+### What I did
+- Added `design-doc/02-importable-base-widget-registry-and-widget-dependency-design.md`.
+- Documented why blob modules need concrete URL resolution for imports.
+- Proposed a virtual module registry for approved imports such as `@live/base` and `@live/charts`.
+- Proposed facade modules over `window.__LIVE_WIDGET_HOST__.UI` so imported base widgets still use the host React instance.
+- Designed a second-phase widget-to-widget import mechanism using `@live/widgets/<id>` specifiers.
+- Added dependency graph, cycle detection, dirty marking, blob URL retention, and cleanup strategy.
+- Updated ticket related files, task list, and changelog.
+
+### Why
+- Allowing imports is useful, but it changes the runtime from compiling standalone snippets into resolving dependency graphs. The design needs to make imports explicit and safe before implementation.
+
+### What worked
+- The design keeps base widget imports as the MVP and treats widget-to-widget imports as a later, more complex phase.
+- The doc gives a concrete implementation sequence, type sketches, pseudocode, Mermaid diagrams, and file references for a new intern.
+
+### What didn't work
+- No implementation was attempted in this step; this is intentionally a design/documentation pass.
+
+### What I learned
+- The key teaching point is: imports are capabilities. Every import must be allowed, resolved to a concrete URL, assigned a trust boundary, and retained for the correct lifetime.
+
+### What warrants a second pair of eyes
+- Security should review the trust boundary rules before widget-to-widget imports ship, especially around trusted inline widgets importing untrusted sandboxed modules.
+
+### What should be done in the future
+- Implement base widget imports first via `@live/base` facade blob modules.
+- Add parser-backed import rewriting before allowing more import syntax.
+- Implement widget dependency graph only after base imports are stable.
+
+### Code review instructions
+- Review the new design for whether `@live/base` and `@live/charts` are the right first virtual specifiers.
+- Confirm that widget-to-widget imports should use latest-version authoring semantics but pinned dependency URLs internally.
+
+### Technical details
+- New file:
+  - `ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/design-doc/02-importable-base-widget-registry-and-widget-dependency-design.md`
+- Updated:
+  - `index.md` related files via `docmgr doc relate`
+  - `tasks.md`
+  - `changelog.md`
