@@ -2,6 +2,15 @@
 
 ## 2026-04-30
 
+Fixed localhost TSX parse errors by replacing `es-module-lexer` with TSX-aware `@babel/parser` import analysis; parser-backed rewriting now handles JSX/TypeScript source before esbuild transform.
+
+### Related Files
+
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/src/importParser.ts — Uses `@babel/parser` with JSX/TypeScript plugins and detects static/re-export/dynamic imports.
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/sources/live-widget-runtime/package.json — Replaces `es-module-lexer` dependency with `@babel/parser`.
+
+## 2026-04-30
+
 Implemented MVP widget-to-widget imports by registering compiled widgets as `@live/widgets/<message-id>`, enabling trusted widgets to import previous compiled widget modules, and adding dependency graph/self-import/cycle-detection tests.
 
 ### Related Files

@@ -1064,3 +1064,61 @@ I implemented the first working slice of importing previously compiled widgets t
   - `pnpm build`
   - `pnpm test`
   - `cd server && go test ./...`
+
+## Step 14: Fix parser-backed imports for real TSX source
+
+The first parser-backed rewrite used `es-module-lexer`, which cannot parse raw TSX. Localhost showed widget parse errors before esbuild transformation. I replaced the parser with `@babel/parser` configured for JSX and TypeScript.
+
+### Prompt Context
+
+**User prompt (verbatim):**
+
+- "widget-001 · widget Widget error: Parse error @:6:57 ... (on localhost8484)"
+
+### What I did
+- Replaced `es-module-lexer` with `@babel/parser` in package dependencies.
+- Rewrote `src/importParser.ts` to parse source with `plugins: ["jsx", "typescript"]`.
+- Kept the same parser output contract (`specifier`, `specifierStart`, `specifierEnd`, `kind`).
+- Added detection for both Babel `ImportExpression` and `CallExpression` with `Import` callee forms for dynamic imports.
+- Re-ran `pnpm build`, `pnpm test`, `cd server && go test ./...`.
+- Browser-smoked localhost `:8484`; seeded widgets loaded without console warnings.
+- Updated the Obsidian project report with a TSX-aware parser fix section.
+
+### Why
+- The import parser must parse the language the author writes. Widget authors write TSX, so a plain ESM lexer is insufficient before esbuild transforms the source.
+
+### What worked
+- Build passed.
+- Vitest passed: 2 files, 11 tests.
+- Go server tests passed.
+- Browser smoke test showed 7 messages and no warnings/errors.
+
+### What didn't work
+- `es-module-lexer` was too strict for raw TSX and caused visible widget errors in the browser.
+
+### What I learned
+- In this pipeline, import analysis happens before TSX transform, so the import parser must be TSX-capable. A JS-only lexer belongs after transform, not before it.
+
+### What warrants a second pair of eyes
+- Bundle size increased because `@babel/parser` is heavier than `es-module-lexer`; consider lazy-loading the editor/runtime tooling in a production app.
+
+### What should be done in the future
+- Add a browser regression test that opens `/` and asserts no `Widget error: Parse error` cards appear.
+- Consider extracting import analysis into a web worker if widget source becomes large.
+
+### Code review instructions
+- Review `src/importParser.ts` range handling: Babel literal ranges include quote characters, so the rewriter replaces only the inside of the string.
+- Run `pnpm build && pnpm test`, then start server and inspect `http://127.0.0.1:8484/`.
+
+### Technical details
+- Updated:
+  - `src/importParser.ts`
+  - `package.json`
+  - `pnpm-lock.yaml`
+  - `changelog.md`
+  - Obsidian project report
+- Validation:
+  - `pnpm build`
+  - `pnpm test`
+  - `cd server && go test ./...`
+  - browser smoke test on `localhost:8484`
