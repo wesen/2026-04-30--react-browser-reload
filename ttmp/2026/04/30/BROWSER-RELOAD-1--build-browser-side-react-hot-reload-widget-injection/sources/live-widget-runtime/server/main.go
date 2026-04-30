@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"log"
 	"net/http"
@@ -52,6 +53,30 @@ func newServer(staticRoot string) *server {
 }
 
 func main() {
+	addrEnv := getEnv("WIDGET_SERVER_ADDR", ":8484")
+
+	flag.Usage = func() {
+		out := flag.CommandLine.Output()
+		_, _ = fmt.Fprintln(out, "Live widget runtime server")
+		_, _ = fmt.Fprintln(out, "Usage:")
+		_, _ = fmt.Fprintln(out, "  go run . [flags]")
+		_, _ = fmt.Fprintln(out)
+		_, _ = fmt.Fprintln(out, "Flags:")
+		flag.PrintDefaults()
+		_, _ = fmt.Fprintln(out, "")
+		_, _ = fmt.Fprintln(out, "Environment variable fallbacks:")
+		_, _ = fmt.Fprintln(out, "  WIDGET_SERVER_ADDR (default: :8484)")
+		_, _ = fmt.Fprintln(out, "  WIDGET_SERVER_STATIC_DIR (default: ./web)")
+	}
+
+	addr := flag.String("addr", addrEnv, "listen address for server, e.g. :8484")
+	helper := flag.Bool("help", false, "show usage")
+	flag.Parse()
+	if *helper {
+		flag.Usage()
+		return
+	}
+
 	staticRoot := getEnv("WIDGET_SERVER_STATIC_DIR", filepath.Join("web"))
 	s := newServer(staticRoot)
 
@@ -70,10 +95,9 @@ func main() {
 		spaFileServer(s.staticRoot).ServeHTTP(w, r)
 	}))
 
-	addr := getEnv("WIDGET_SERVER_ADDR", ":8080")
-	log.Printf("Starting widget server on %s", addr)
+	log.Printf("Starting widget server on %s", *addr)
 	log.Printf("Serving static from: %s", s.staticRoot)
-	if err := http.ListenAndServe(addr, mux); err != nil {
+	if err := http.ListenAndServe(*addr, mux); err != nil {
 		log.Fatal(err)
 	}
 }
