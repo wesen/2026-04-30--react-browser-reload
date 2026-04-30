@@ -2,7 +2,6 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import CodeMirror from "@uiw/react-codemirror";
 import { javascript } from "@codemirror/lang-javascript";
-import { oneDark } from "@codemirror/theme-one-dark";
 import { WidgetMessage } from "../../src/WidgetMessage";
 import type { ChatMessage } from "../../src/types";
 import "./style.css";
@@ -325,7 +324,7 @@ function App() {
             <CodeMirror
               value={draftSource}
               height="520px"
-              theme={oneDark}
+              theme="light"
               extensions={[javascript({ jsx: true, typescript: true })]}
               basicSetup={{
                 autocompletion: true,
