@@ -1,0 +1,51 @@
+# Changelog
+
+## 2026-04-30
+
+- Initial workspace created
+
+
+## 2026-04-30
+
+Created ticket workspace and drafted architecture/reference/docs + diary for browser-side React widget hot-reload implementation planning.
+
+### Related Files
+
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/design-doc/01-browser-side-react-widget-hot-reload-architecture.md — Design baseline and architecture planning artifacts for ticket execution.
+
+
+## 2026-04-30
+
+Added RelatedFiles notes for index metadata to satisfy docmgr validation requirements.
+
+### Related Files
+
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/index.md — RelatedFiles notes added for design/reference/diary docs.
+
+
+## 2026-04-30
+
+Uploaded ticket documentation bundle to reMarkable at /ai/2026/04/30/BROWSER-RELOAD-1 (pdf: BROWSER-RELOAD-1 Browser-side React hot reload widget injection).
+
+### Related Files
+
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/design-doc/01-browser-side-react-widget-hot-reload-architecture.md — Primary implementation design used for generated PDF bundle.
+
+
+## 2026-04-30
+
+Completed Task 1: acceptance criteria and threat model playbook added; documented implementation baseline checks in task list.
+
+### Related Files
+
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/playbooks/01-acceptance-criteria-and-threat-model.md — Defines MVP security and completion gates before runtime implementation.
+
+
+## 2026-04-30
+
+Implemented runtime prototype package (compile pipeline, schema, host API, import policy, renderer, error boundary, security checks, iframe placeholder), plus test/QA playbook and implementation notes. Updated tasks as completed for items 2-9.
+
+### Related Files
+
+- ttmp/2026/04/30/BROWSER-RELOAD-1--build-browser-side-react-hot-reload-widget-injection/tasks.md — Tracks implemented tasks and remaining handoff action.
+

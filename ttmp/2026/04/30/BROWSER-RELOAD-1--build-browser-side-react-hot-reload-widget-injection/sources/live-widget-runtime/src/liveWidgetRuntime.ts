@@ -1,0 +1,146 @@
+import React from "react";
+import * as esbuild from "esbuild-wasm";
+import { validateAndRewriteImports } from "./importPolicy";
+import type { ChatMessage, CompileOptions, CompiledWidgetModule, WidgetHostContext } from "./types";
+import { getHostPolicy, installHostGlobals } from "./host";
+
+// Singleton state for runtime initialization and module lifecycle.
+type CompiledEntry = {
+  moduleUrl: string;
+  sourceHash: string;
+  component: React.ComponentType<Record<string, unknown>>;
+  compiledAt: string;
+};
+
+let initialized = false;
+const compiledById = new Map<string, CompiledEntry>();
+
+function hashSource(source: string): string {
+  let hash = 0;
+  for (let i = 0; i < source.length; i += 1) {
+    hash = (hash * 31 + source.charCodeAt(i)) % 2147483647;
+  }
+  return `h${Math.abs(hash).toString(16)}`;
+}
+
+export async function initLiveWidgetRuntime(hostContext: WidgetHostContext): Promise<void> {
+  if (!initialized) {
+    await esbuild.initialize({
+      wasmURL: "/esbuild.wasm",
+      // Keep init simple and defer diagnostics to compile step.
+      logLevel: "error",
+    });
+
+    installHostGlobals(hostContext);
+    initialized = true;
+  }
+}
+
+export async function compileLiveWidget(
+  message: Pick<ChatMessage, "id" | "source" | "widgetRuntime">,
+  options: CompileOptions,
+): Promise<CompiledWidgetModule> {
+  if (!message.source) {
+    throw new Error("Widget message missing source payload.");
+  }
+
+  const hostPolicy = getHostPolicy({
+    trustLevel: message.widgetRuntime?.trustLevel ?? "trusted",
+    allowlistMode: options.allowlistMode ?? message.widgetRuntime?.allowlistMode ?? "strict",
+    permittedApis: message.widgetRuntime?.permittedApis ?? [
+      "React",
+      "useState",
+      "useEffect",
+      "useMemo",
+      "useCallback",
+      "useRef",
+    ],
+  });
+  const host = options.host;
+
+  await initLiveWidgetRuntime(host);
+
+  const sourceHash = `${hashSource(message.source)}:${options.allowlistMode ?? "strict"}`;
+  const rewrittenSource = validateAndRewriteImports(message.source, hostPolicy.allowlistMode);
+
+  const wrappedSource = [
+    `const React = window.__LIVE_WIDGET_HOST__.React;`,
+    `const { useState, useEffect, useMemo, useCallback, useRef, Fragment } = React;`,
+    `const { UI, allowedHelpers } = window.__LIVE_WIDGET_HOST__;`,
+    rewrittenSource,
+  ].join("\n");
+
+  const result = await esbuild.transform(wrappedSource, {
+    loader: "tsx",
+    format: "esm",
+    target: "es2020",
+    jsx: "transform",
+    jsxFactory: "React.createElement",
+    jsxFragment: "React.Fragment",
+    sourcemap: options.sourceMap ? "inline" : false,
+  });
+
+  const blob = new Blob([
+    result.code,
+    `\n//# sourceURL=live-widget-${message.id}-${sourceHash}.tsx`,
+  ], { type: "text/javascript" });
+
+  const moduleUrl = URL.createObjectURL(blob);
+
+  try {
+    const mod = await import(/* @vite-ignore */ moduleUrl);
+
+    if (typeof mod.default !== "function") {
+      URL.revokeObjectURL(moduleUrl);
+      throw new Error("Widget must export a default React component function.");
+    }
+
+    const previous = compiledById.get(message.id);
+    if (previous) {
+      URL.revokeObjectURL(previous.moduleUrl);
+    }
+
+    const entry: CompiledEntry = {
+      moduleUrl,
+      sourceHash,
+      component: mod.default as React.ComponentType<Record<string, unknown>>,
+      compiledAt: new Date().toISOString(),
+    };
+
+    compiledById.set(message.id, entry);
+
+    return {
+      id: message.id,
+      messageId: message.id,
+      sourceHash,
+      component: entry.component,
+      moduleUrl,
+      compiledAt: entry.compiledAt,
+    };
+  } catch (error) {
+    URL.revokeObjectURL(moduleUrl);
+
+    // Preserve old module on failed reload to avoid breaking existing timeline messages.
+    const previous = compiledById.get(message.id);
+    if (!previous) {
+      throw error instanceof Error ? error : new Error(String(error));
+    }
+
+    return {
+      id: message.id,
+      messageId: message.id,
+      sourceHash,
+      component: previous.component,
+      moduleUrl: previous.moduleUrl,
+      compiledAt: previous.compiledAt,
+    };
+  }
+}
+
+export async function cleanupWidgetRuntime(messageId: string): Promise<void> {
+  const previous = compiledById.get(messageId);
+  if (previous) {
+    URL.revokeObjectURL(previous.moduleUrl);
+    compiledById.delete(messageId);
+  }
+}

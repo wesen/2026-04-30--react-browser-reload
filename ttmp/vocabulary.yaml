@@ -5,6 +5,14 @@ topics:
       description: Backend services
     - slug: websocket
       description: WebSocket lifecycle & events
+    - slug: frontend
+      description: Frontend rendering, component architecture, and browser-side runtime behavior
+    - slug: react
+      description: React runtime and component integration topics
+    - slug: hot-reload
+      description: Runtime code reloading and refresh workflows
+    - slug: security
+      description: Runtime security, sandboxing, and threat mitigation
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes
